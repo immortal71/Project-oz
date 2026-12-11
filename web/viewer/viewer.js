@@ -3,6 +3,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const DEG = Math.PI / 180;
@@ -13,14 +22,29 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0f1a);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.background = new THREE.Color(0x070a12);
+const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.09;
+// swapped for a real captured night sky below once it loads (CC0, moonless_golf_1k)
+(async () => {
+  try {
+    const t = await fetch('./env/night.hdr.txt').then((r) => r.text());
+    const bin = atob(t), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const tex = await new RGBELoader().loadAsync(URL.createObjectURL(new Blob([u])));
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = pmrem.fromEquirectangular(tex).texture;
+    scene.environmentIntensity = 0.55;   // image-based ambient now does the work the fake fill was faking
+    scene.environmentRotation = new THREE.Euler(0, Math.PI * 0.15, 0);
+    tex.dispose();
+  } catch (e) { console.warn('hdri', e); }
+})();
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.02, 80);
 
 // lights (same as the site)
@@ -29,13 +53,18 @@ lampSpot.position.copy(B(-1.25, 1.38, 1.18)); lampSpot.target.position.copy(B(-0
 lampSpot.castShadow = true; lampSpot.shadow.mapSize.set(1024, 1024); lampSpot.shadow.bias = -0.0004; lampSpot.shadow.normalBias = 0.01; lampSpot.shadow.radius = 4; lampSpot.shadow.camera.near = 0.05;
 scene.add(lampSpot, lampSpot.target);
 const lampBounce = new THREE.PointLight(0xffb070, 0.45, 0, 2); lampBounce.position.copy(B(-1.0, 1.1, 1.3)); scene.add(lampBounce);
-const win = new THREE.DirectionalLight(0x7f9cff, 0.6); win.position.copy(B(0.9, 4.5, 3.2)); win.target.position.copy(B(0.1, 0.4, 0.3));
+const win = new THREE.DirectionalLight(0x7f9cff, 0.35); win.position.copy(B(0.9, 4.5, 3.2)); win.target.position.copy(B(0.1, 0.4, 0.3));
 win.castShadow = !isMobile; win.shadow.mapSize.set(1024, 1024); Object.assign(win.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 12 }); win.shadow.bias = -0.0005; win.shadow.radius = 3;
 scene.add(win, win.target);
-const moon = new THREE.DirectionalLight(0x8ea4ff, 0.18); moon.position.copy(B(2.5, -4, 4)); scene.add(moon);
+const moon = new THREE.DirectionalLight(0x8ea4ff, 0.06); moon.position.copy(B(2.5, -4, 4)); scene.add(moon);
 const glow = new THREE.PointLight(0x9fc0ff, 0.25, 1.4, 2); glow.position.copy(B(-0.8, 1.12, 0.95)); scene.add(glow);
 const stair = new THREE.SpotLight(0xffc690, 2.6, 0, 50 * DEG, 0.9, 2); stair.position.copy(B(1.6, -2.4, 1.2)); stair.target.position.copy(B(0.55, -2.4, -0.6)); scene.add(stair, stair.target);
-scene.add(new THREE.HemisphereLight(0x33406a, 0x1a1410, 0.16));
+scene.add(new THREE.HemisphereLight(0x33406a, 0x1a1410, 0.04));
+RectAreaLightUniformsLib.init();
+const shade = new THREE.RectAreaLight(0xffc89a, 14, 0.13, 0.13);   // the lamp's lit opening
+shade.position.copy(B(-1.23, 1.36, 1.14)); shade.lookAt(B(-0.95, 1.22, 0.75)); scene.add(shade);
+const winArea = new THREE.RectAreaLight(0x90b0ff, 2.6, 1.0, 1.2);  // the window pane itself
+winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20)); scene.add(winArea);
 
 // window backdrop
 {
@@ -70,13 +99,25 @@ for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', '
 place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
+const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float f = dot(normalize(vWN.xz + 1e-5), normalize(vWP.xz + 1e-5)); float ext = smoothstep(0.2, 0.6, f) * (1.0 - smoothstep(0.6, 0.85, abs(vWN.y))); gl_FragColor.rgb *= mix(1.0, 0.07, ext); }');
+  };
+  m.needsUpdate = true;
+};
 scene.traverse((o) => {
   if (/^ph_/.test(o.name) || o.name === 'step_prop_arcade') o.visible = false; // arcade cabinet on the stairs removed
   if (!o.isMesh) return;
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
   o.castShadow = !see; o.receiveShadow = true;
-  for (const m of mats) { if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
+  for (const m of mats) { if (m.name === 'M_room_wall_plaster' && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
+    if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
@@ -182,7 +223,38 @@ canvas.addEventListener('dblclick', (e) => {
   flyTo(key && key !== 'room' ? c : hit.point.clone(), (key && key !== 'room' ? c : hit.point).clone().add(dir.multiplyScalar(Math.max(0.5, size * 1.3))));
 });
 addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(-0.2, 0.1, 0.8), B(3.4, -4.6, 2.6)); });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); gtao.setSize(innerWidth, innerHeight); });
+
+const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+gtao.output = GTAOPass.OUTPUT.Default;
+gtao.blendIntensity = 1.0;
+gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 0.4, scale: 1.1, samples: 16, screenSpaceRadius: false });
+composer.addPass(gtao);
+const bokeh = new BokehPass(scene, camera, { focus: 3.0, aperture: 0.0016, maxblur: 0.006 });
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.8, 0.9);
+composer.addPass(bloom);
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * 0.45);  // cool the shadows
+      c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 1.0, l));             // warm the highlights
+      c = mix(vec3(l), c, 1.08);                                                         // a little more colour
+      vec2 q = vUv - 0.5;
+      c *= 1.0 - dot(q, q) * 0.62;                                                       // vignette
+      float g = fract(sin(dot(vUv * (1.0 + t), vec2(12.9898, 78.233))) * 43758.5453);
+      gl_FragColor = vec4(c + (g - 0.5) * 0.016, 1.0);                                   // grain
+    }`,
+});
+composer.addPass(grade);
+composer.addPass(new OutputPass());
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -190,7 +262,9 @@ renderer.setAnimationLoop(() => {
   mixer?.update(dt);
   drawers.forEach((d, i) => { d.o.position.z = d.z0 + Math.max(0, Math.sin(t * 0.5 + i * 2.1)) * 0.12; });
   wheels.forEach((w) => { w.rotation.z -= dt * 2.2; });
+  grade.uniforms.t.value = t;
+  bokeh.uniforms.focus.value += (camera.position.distanceTo(controls.target) - bokeh.uniforms.focus.value) * 0.1;
   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
-  controls.update(); renderer.render(scene, camera);
+  controls.update(); composer.render();
 });
-window.__v = { camera, controls, flyTo, scene, B, THREE, renderer };
+window.__v = { camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, bokeh, grade, shade, winArea };
