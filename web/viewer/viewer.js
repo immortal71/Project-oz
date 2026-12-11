@@ -98,7 +98,8 @@ canvas.addEventListener('dblclick', (e) => {
   const key = Object.keys(roots).find((k) => roots[k] === top);
   const bb = new THREE.Box3().setFromObject(key && key !== 'room' ? top : hit.object);
   const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()).length();
-  const dir = camera.position.clone().sub(controls.target).normalize();
+  let dir = camera.position.clone().sub(controls.target).normalize();
+  if (key === 'avatar') dir = B(0.25, -1, 0.55).normalize(); // always look from behind: the face is not ready to be seen up close
   flyTo(key && key !== 'room' ? c : hit.point.clone(), (key && key !== 'room' ? c : hit.point).clone().add(dir.multiplyScalar(Math.max(0.5, size * 1.3))));
 });
 addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(-0.2, 0.1, 0.8), B(3.4, -4.6, 2.6)); });
@@ -109,7 +110,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   mixer?.update(dt);
   drawers.forEach((d, i) => { d.o.position.z = d.z0 + Math.max(0, Math.sin(t * 0.5 + i * 2.1)) * 0.12; });
-  wheels.forEach((w) => { w.rotation.x += dt * 2.2; });
+  wheels.forEach((w) => { w.rotation.z -= dt * 2.2; });
   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
   controls.update(); renderer.render(scene, camera);
 });
