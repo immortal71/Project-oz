@@ -1,0 +1,24 @@
+{
+ "built": "2026-12-10T22:41:05.207Z",
+ "bytes": 9539080,
+ "sizes": {
+  "avatar.glb": 2436196,
+  "bike.glb": 909088,
+  "bookshelf.glb": 225980,
+  "chess.glb": 1473492,
+  "chair.glb": 85156,
+  "desk.glb": 113328,
+  "coffee_mug.glb": 52816,
+  "envelope.glb": 54004,
+  "pen_cup.glb": 52552,
+  "rubiks_cube.glb": 131064,
+  "specimen_jar.glb": 53092,
+  "sticky_notes.glb": 69912,
+  "dresser.glb": 204848,
+  "lamp.glb": 92932,
+  "laptop.glb": 430116,
+  "room.glb": 2962504,
+  "telescope.glb": 101244,
+  "whiteboard.glb": 90756
+ }
+}

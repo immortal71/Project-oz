@@ -1,0 +1,7 @@
+node_modules/
+dist/
+refs/face/
+*.blend1
+web/public/models/
+web/screens/
+__pycache__/

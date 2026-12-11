@@ -1,0 +1,59 @@
+/home/oz/project-oz/objects/laptop/raster/openoncology_lockup_dark.png
+ok
+/home/oz/project-oz/objects/laptop/build.py:18: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new("M_laptop_" + name); m.use_nodes = True
+TRIANGLES 12456
+Info: Saved as "laptop.blend"
+INFO Draco mesh compression is available, use library at /home/oz/bl/lib/python3.11/site-packages/bpy/5.0/scripts/addons_core/io_scene_gltf2/libextern_draco.so
+03:45:38 | INFO: Starting glTF 2.0 export
+03:45:38 | INFO: Extracting primitive: obj_laptop_base
+03:45:38 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:38 | INFO: Primitives created: 1
+03:45:38 | INFO: Extracting primitive: obj_laptop_feet
+03:45:38 | INFO: Primitives created: 1
+03:45:38 | INFO: Extracting primitive: obj_laptop_hinge
+03:45:38 | INFO: Primitives created: 1
+03:45:38 | INFO: Extracting primitive: obj_laptop_keyboard
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_keyboard_well
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_speaker_L
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_speaker_R
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_trackpad
+03:45:39 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_lid
+03:45:39 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_bezel
+03:45:39 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_screen
+03:45:39 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:39 | INFO: Primitives created: 1
+03:45:39 | INFO: Extracting primitive: obj_laptop_sticker_cbioportal
+03:45:40 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_cornucopia
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_gitforce
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_himalaya
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_multiqc
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_openoncology
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_pymc
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_sticker_python
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Extracting primitive: obj_laptop_webcam
+03:45:40 | INFO: Primitives created: 1
+03:45:40 | INFO: Finished glTF 2.0 export in 1.3464958667755127 s
+
+/home/oz/project-oz/objects/laptop/build.py:221: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  fm = bpy.data.materials.new("PV_floor2"); fm.use_nodes = True; fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.16, 0.12, 0.09, 1); fl.data.materials.append(fm)
+00:29.623  render           | Saved: '/home/oz/project-oz/objects/laptop/preview_lid_back.png'

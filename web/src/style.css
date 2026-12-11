@@ -1,0 +1,97 @@
+/* Night room, lamp light. Ink is a blue-black taken from the window; amber is the lamp. */
+:root {
+  --ink: #10131b;
+  --ink-2: #1a1f2b;
+  --paper: #ebe3d3;
+  --muted: #9a958a;
+  --amber: #e0a458;
+  --teal: #0f6e56;
+  --serif: 'Literata', Georgia, serif;
+  --cond: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --step--1: 0.84rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(2rem, 4.2vw, 3.4rem);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--ink); color: var(--paper); }
+body { font-family: var(--serif); font-size: var(--step-0); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--paper); text-decoration-color: var(--amber); text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+a:hover { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+kbd { font-family: var(--cond); font-size: 0.8em; border: 1px solid rgba(235,227,211,.35); border-radius: 3px; padding: 0 .35em; margin-left: .4em; }
+
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+#scroll { position: relative; z-index: -1; }
+
+/* Loader */
+#loader { position: fixed; inset: 0; z-index: 50; background: var(--ink); display: grid; place-content: center; gap: 1.1rem; padding: 2rem; transition: opacity .9s ease; }
+#loader.done { opacity: 0; pointer-events: none; }
+.loader-line { font-size: var(--step-2); font-style: italic; margin: 0; font-weight: 300; }
+.loader-bar { width: min(22rem, 70vw); height: 1px; background: rgba(235,227,211,.18); }
+.loader-bar span { display: block; height: 100%; width: 0; background: var(--amber); transition: width .25s linear; }
+.loader-num { font-family: var(--cond); color: var(--muted); margin: 0; font-size: var(--step--1); letter-spacing: .02em; }
+
+/* Opening title: sits low-left, like a film title over the back of his head */
+.opening { position: fixed; left: clamp(1.25rem, 6vw, 6rem); bottom: clamp(2rem, 10vh, 7rem); z-index: 5; max-width: 40rem; transition: opacity .5s ease, transform .6s ease; text-shadow: 0 1px 18px rgba(8,10,16,.7); }
+.opening h1 { font-size: var(--step-3); line-height: 1.05; font-weight: 300; margin: 0 0 .5rem; letter-spacing: -0.01em; }
+.opening #op-line { font-size: var(--step-1); margin: 0 0 1.1rem; font-style: italic; font-weight: 300; max-width: 30ch; }
+.opening nav { display: flex; gap: 1.4rem; font-family: var(--cond); font-size: var(--step-0); }
+.scroll-cue { margin-top: 2.2rem; font-family: var(--cond); color: var(--muted); font-size: var(--step--1); }
+.opening.hide { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+/* Stop panel: text set straight on the scene, held by a lamp-coloured rule */
+.panel { position: fixed; z-index: 5; left: clamp(1.25rem, 5vw, 5rem); bottom: clamp(1.5rem, 8vh, 5rem); width: min(31rem, calc(100vw - 7rem));
+  padding: 0 0 0 1.25rem; border-left: 1px solid var(--amber); opacity: 0; transform: translateY(8px); transition: opacity .45s ease, transform .45s ease; pointer-events: none; }
+.panel.right { left: auto; right: clamp(4.5rem, 9vw, 9rem); }
+.panel.show { opacity: 1; transform: none; pointer-events: auto; }
+.panel::before { content: ''; position: absolute; inset: -2.5rem -3rem -2.5rem -5rem; z-index: -1; background: radial-gradient(closest-side, rgba(12,14,20,.78), rgba(12,14,20,0)); }
+.panel h2 { font-size: var(--step-2); font-weight: 400; margin: 0 0 .5rem; line-height: 1.15; }
+.panel p { margin: 0 0 .6rem; max-width: 62ch; font-size: .98rem; }
+.panel .hint { font-family: var(--cond); color: var(--amber); font-size: var(--step-0); margin-top: .8rem; }
+.panel .hint:empty { display: none; }
+.panel nav { display: flex; flex-wrap: wrap; gap: 1.2rem; font-family: var(--cond); margin-top: .5rem; }
+
+/* Progress: a thin vertical rail of stops on the right edge */
+#progress { position: fixed; right: clamp(.75rem, 2vw, 1.75rem); top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: .15rem; }
+#progress button { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: flex-end; gap: .6rem; height: 1.45rem; font-family: var(--cond); font-size: .85rem; color: var(--muted); }
+#progress button i { display: block; width: 10px; height: 1px; background: currentColor; transition: width .3s ease, background .3s; }
+#progress button span { opacity: 0; transform: translateX(6px); transition: opacity .3s, transform .3s; white-space: nowrap; }
+#progress button:hover span, #progress button:focus-visible span, #progress button.on span { opacity: 1; transform: none; }
+#progress button.on { color: var(--paper); }
+#progress button.on i { width: 26px; background: var(--amber); }
+
+/* Hover tag for stickers, buildings */
+.tag { position: fixed; z-index: 8; pointer-events: none; max-width: 17rem; padding: .55rem .75rem .6rem; background: rgba(16,19,27,.9); border-top: 1px solid var(--amber); font-size: .9rem; line-height: 1.4; transform: translate(14px, -50%); }
+.tag strong { display: block; font-family: var(--cond); font-weight: 600; font-size: 1rem; margin-bottom: .1rem; }
+
+/* Step labels on the stairs */
+#steps .step { position: fixed; z-index: 4; max-width: 12.5rem; font-size: .88rem; line-height: 1.35; pointer-events: none; opacity: 0; transition: opacity .4s ease; padding-left: .7rem; border-left: 1px solid rgba(224,164,88,.7); text-shadow: 0 1px 10px rgba(8,10,16,.9); }
+#steps .step strong { display: block; font-family: var(--cond); font-weight: 600; font-size: .98rem; }
+#steps .step.soon { color: var(--muted); font-style: italic; border-color: rgba(154,149,138,.5); }
+
+.toast { position: fixed; z-index: 30; left: 50%; top: 18vh; transform: translateX(-50%); width: min(26rem, 90vw); background: var(--ink-2); border-left: 2px solid var(--amber); padding: 1rem 1.2rem; display: grid; gap: .35rem; }
+.toast strong { font-family: var(--cond); font-weight: 600; font-size: 1.1rem; }
+.toast button { justify-self: start; margin-top: .4rem; font: inherit; font-family: var(--cond); background: none; color: var(--amber); border: 0; padding: 0; cursor: pointer; }
+
+/* Fullscreen views */
+#views { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.view-stub { position: absolute; left: clamp(1.25rem, 6vw, 6rem); bottom: 14vh; max-width: 34rem; }
+.view-stub h2 { font-size: var(--step-3); font-weight: 300; margin: 0 0 .6rem; line-height: 1.1; }
+.view-stub p { font-size: var(--step-1); font-weight: 300; margin: 0; }
+.view-close { position: fixed; z-index: 25; top: 1.25rem; right: 1.5rem; font-family: var(--cond); font-size: 1rem; color: var(--paper); background: rgba(16,19,27,.6); border: 1px solid rgba(235,227,211,.3); padding: .4rem .8rem; cursor: pointer; }
+#fade { position: fixed; inset: 0; z-index: 22; background: #e9ecef; opacity: 0; pointer-events: none; }
+
+body.pointer, body.pointer * { cursor: pointer; }
+
+@media (max-width: 720px) {
+  .panel { width: calc(100vw - 3.5rem); bottom: 1.2rem; }
+  .panel p { font-size: .9rem; }
+  #progress button span { display: none; }
+  .opening { bottom: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .opening, #progress button i, #steps .step { transition: none; }
+}

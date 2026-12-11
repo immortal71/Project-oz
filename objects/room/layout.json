@@ -1,0 +1,167 @@
+{
+  "units": "meters, Blender world space, +Z up. Floor top z=0. Room interior x[-1.8,1.8], y[-1.6,1.6]. Back wall (window) interior face y=1.6; left wall x=-1.8; right wall x=1.8; open/missing front side at y=-1.6 (stairs descend toward -y from x 0.10..1.00).",
+  "rotation_convention": "rot_z_deg about +Z. At rot 0 an object's front (user/viewer side) faces local -Y. Bike and telescope: length/aim along local +X at rot 0. glTF (Y-up) conversion: pos_gltf=(x, z, -y), rotation about glTF +Y equals rot_z_deg.",
+  "origin_convention": "position = bottom-center of the object's footprint (wall objects: bottom-center of back face touching the wall).",
+  "objects": {
+    "desk": {
+      "pos": [
+        -0.95,
+        1.29,
+        0.0
+      ],
+      "rot_z_deg": 0,
+      "note": "1.2x0.6, against back wall left of window, top z=0.75"
+    },
+    "chair": {
+      "pos": [
+        -0.86,
+        0.66,
+        0.0
+      ],
+      "rot_z_deg": 180,
+      "note": "faces the desk (+Y)"
+    },
+    "avatar_seat": {
+      "pos": [
+        -0.86,
+        0.68,
+        0.45
+      ],
+      "rot_z_deg": 180,
+      "note": "hip point on chair seat, avatar faces +Y toward laptop"
+    },
+    "laptop": {
+      "pos": [
+        -0.8,
+        1.24,
+        0.75
+      ],
+      "rot_z_deg": 0,
+      "note": "screen hinge toward wall, keyboard toward -Y"
+    },
+    "lamp": {
+      "pos": [
+        -1.45,
+        1.5,
+        0.75
+      ],
+      "rot_z_deg": -30,
+      "note": "desk back-left corner, head arcs toward laptop"
+    },
+    "cube": {
+      "pos": [
+        -1.02,
+        1.42,
+        0.75
+      ],
+      "rot_z_deg": 17
+    },
+    "jar": {
+      "pos": [
+        -0.5,
+        1.46,
+        0.75
+      ],
+      "rot_z_deg": 0,
+      "note": "flatworm jar, right back of desk"
+    },
+    "mug": {
+      "pos": [
+        -0.48,
+        1.1,
+        0.75
+      ],
+      "rot_z_deg": 35
+    },
+    "chess": {
+      "pos": [
+        -1.3,
+        1.21,
+        0.75
+      ],
+      "rot_z_deg": 8,
+      "note": "0.40 board, desk front-left"
+    },
+    "whiteboard": {
+      "pos": [
+        -1.8,
+        0.3,
+        0.9
+      ],
+      "rot_z_deg": 90,
+      "note": "on left wall, bottom edge at 0.9, faces +X"
+    },
+    "telescope": {
+      "pos": [
+        0.3,
+        1.1,
+        0.0
+      ],
+      "rot_z_deg": 90,
+      "note": "tripod in front of window (window x -0.2..0.8, sill 0.9), tube aims +Y out of the window, tilt up ~25 deg"
+    },
+    "bookshelf": {
+      "pos": [
+        1.38,
+        1.6,
+        0.0
+      ],
+      "rot_z_deg": 0,
+      "note": "back-right corner, against back wall (x 0.98..1.78), faces -Y"
+    },
+    "dresser": {
+      "pos": [
+        1.8,
+        0.86,
+        0.0
+      ],
+      "rot_z_deg": -90,
+      "note": "against right wall, faces -X (y 0.46..1.26)"
+    },
+    "bike": {
+      "pos": [
+        1.58,
+        -0.72,
+        0.0
+      ],
+      "rot_z_deg": 90,
+      "note": "parked parallel to right wall, front wheel toward +Y (y -1.57..0.13)"
+    },
+    "window_view": {
+      "pos": [
+        0.3,
+        2.4,
+        0.0
+      ],
+      "rot_z_deg": 0,
+      "note": "suggested spot for the outside city backdrop, behind the window"
+    },
+    "envelope": {
+      "pos": [
+        -0.45,
+        1.3,
+        0.75
+      ],
+      "rot_z_deg": 86,
+      "note": "sealed C5 envelope (objects/desk_props/envelope.glb), flap-up, wax seal toward +x (desk right edge). Free gap between mug (y<=1.18) and jar (y>=1.426) at the right end of the desk, x -0.54..-0.36, y 1.18..1.42. Root = obj_envelope_body (origin bottom-centre, paper min z=0); obj_envelope_flap pivots on the fold at local y=+0.081: open by rotating about the flap's local X (negative = away from the viewer/up, ~ -150 deg fully open)."
+    }
+  },
+  "room_items_built_by_room_agent": {
+    "window": "hole x -0.2..0.8, z 0.9..2.1 in back wall; sashes obj_room_sash_L (hinge x=-0.14) and obj_room_sash_R (hinge x=0.74), origin at hinge, open inward: sash_L rot_z -80 deg, sash_R rot_z +80 deg",
+    "bed": "headboard on left wall, x -1.8..0.1, y -1.55..-0.65, mattress top 0.45",
+    "rug": "center (-0.85, 0.45), 1.5 x 1.0, under chair",
+    "calendar": "left wall y 1.28, z center 1.42",
+    "wall_shelf_A": "back wall above desk, x -1.0, z 1.55",
+    "wall_shelf_B": "right wall above bike, y -0.6, z 1.55",
+    "stairs": "step_01..step_10, treads x 0.14..0.96 between stringers (x 0.10..1.00 footprint); step_i tread top z = -0.175*i, going 0.27: tread y from -1.6-0.27*(i-1) to -1.6-0.27*i (+2 cm nosing). Lower landing top z=-1.925 at y -4.3..-5.6. Balustrade on the x=0.10 side.",
+    "step_props": {
+      "step_prop_bank_doc": "step_01",
+      "step_prop_box": "step_02",
+      "step_prop_arcade": "step_03"
+    },
+    "posters": "obj_room_poster_neuron (left wall y -1.10, z 1.28..1.90), obj_room_poster_chess (right wall y 0.86, z 1.35..1.97), obj_room_poster_stars (back wall x -0.47, z 1.45..1.99, taped)",
+    "wall_fixtures": "obj_room_switch_plate (right wall y -1.35, z 1.25), obj_room_socket (left wall y 0.98, z 0.30)",
+    "arcade_marquee": "step_prop_arcade (step_03) has a lit header strip on top reading 'STANFORD CODE IN PLACE 2026' (two lines, Press Start 2P, cardinal-red backlit panel, material M_room_arcade_marquee_cip, emissive). Strip 0.14 x 0.05 m, front face at local y=-0.015; the old 'METEOR DODGE' marquee strip below it is kept.",
+    "pennant_hook": "back wall above the desk: obj_room_pennant_hook at (x -1.42, y 1.60 wall face, z 1.80), brass wall bracket with upturned hook tip (tip knob at z 1.8295, 4.6 cm off the wall). Child obj_room_pennant_tag (kraft paper tag 22x33 mm on twine, reads 'soon', hangs from the arm). Child EMPTY obj_room_pennant_slot at world (-1.42, 1.5525, 1.8265) = where a pennant's top-centre hangs; custom props pennant_max_size_m [0.32,0.12]. Add a pennant by parenting it to the slot (pennant plane parallel to the wall, hanging down -Z, origin at its top-centre). Nothing in the way down to z 1.45 at x -1.58..-1.26 (shelf_A starts x -1.25)."
+  }
+}
