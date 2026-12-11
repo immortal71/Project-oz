@@ -9,7 +9,6 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
@@ -64,7 +63,7 @@ RectAreaLightUniformsLib.init();
 const shade = new THREE.RectAreaLight(0xffc89a, 14, 0.13, 0.13);   // the lamp's lit opening
 shade.position.copy(B(-1.23, 1.36, 1.14)); shade.lookAt(B(-0.95, 1.22, 0.75)); scene.add(shade);
 const winArea = new THREE.RectAreaLight(0x90b0ff, 2.6, 1.0, 1.2);  // the window pane itself
-winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20)); scene.add(winArea);
+winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20)); 
 
 // window backdrop
 {
@@ -230,12 +229,10 @@ const composer = new EffectComposer(renderer, rt);
 composer.addPass(new RenderPass(scene, camera));
 const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
 gtao.output = GTAOPass.OUTPUT.Default;
-gtao.blendIntensity = 1.0;
+gtao.blendIntensity = 0.75;
 gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 0.4, scale: 1.1, samples: 16, screenSpaceRadius: false });
 composer.addPass(gtao);
-const bokeh = new BokehPass(scene, camera, { focus: 3.0, aperture: 0.0016, maxblur: 0.006 });
-composer.addPass(bokeh);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.8, 0.9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.12, 0.7, 0.92);
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, t: { value: 0 } },
@@ -250,7 +247,7 @@ const grade = new ShaderPass({
       vec2 q = vUv - 0.5;
       c *= 1.0 - dot(q, q) * 0.62;                                                       // vignette
       float g = fract(sin(dot(vUv * (1.0 + t), vec2(12.9898, 78.233))) * 43758.5453);
-      gl_FragColor = vec4(c + (g - 0.5) * 0.016, 1.0);                                   // grain
+      gl_FragColor = vec4(c + (g - 0.5) * 0.005, 1.0);                                   // grain
     }`,
 });
 composer.addPass(grade);
@@ -263,8 +260,7 @@ renderer.setAnimationLoop(() => {
   drawers.forEach((d, i) => { d.o.position.z = d.z0 + Math.max(0, Math.sin(t * 0.5 + i * 2.1)) * 0.12; });
   wheels.forEach((w) => { w.rotation.z -= dt * 2.2; });
   grade.uniforms.t.value = t;
-  bokeh.uniforms.focus.value += (camera.position.distanceTo(controls.target) - bokeh.uniforms.focus.value) * 0.1;
   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
   controls.update(); composer.render();
 });
-window.__v = { camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, bokeh, grade, shade, winArea };
+window.__v = { camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, grade, shade };
