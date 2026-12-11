@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room, 3D only</title>
+<meta name="claude:search" content="An interactive 3D model of a small bedroom at night with a person coding at a desk, a telescope, chessboard, bookshelf, bike and a staircase. Drag to orbit, scroll to zoom, double-click an object to fly to it. Like a dollhouse or movie-set cutaway viewer with no text.">
+<style>
+html,body{margin:0;height:100%;background:#0b0f1a;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#ld{position:fixed;left:0;top:0;height:2px;width:0;background:#e9b872;transition:width .2s,opacity .6s}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas><div id="ld"></div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>
