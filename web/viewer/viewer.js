@@ -80,12 +80,85 @@ scene.traverse((o) => {
 });
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
-if (gl.avatar) gl.avatar.scene.traverse((o) => {
-  if (!o.isMesh) return;
-  const m = o.material; const n = m?.name || '';
-  if (/hood$/.test(n) || o.name === 'hood') o.visible = false; // reads as a stray flap at the neck
-  if (/skin/.test(n)) { m.color.multiply(new THREE.Color(1.08, 0.97, 0.86)); m.roughness = Math.max(m.roughness, 0.62); } // warm out the grey-violet cast
-});
+// ---- avatar: generic clean face + fresh curly hair (the baked photo-fit head and ribbon hair are replaced)
+if (gl.avatar) {
+  const av = gl.avatar.scene; av.updateMatrixWorld(true);
+  let bodyMat = null, headMat = null, cap = null, headBone = null, headMesh = null, eyesMesh = null;
+  av.traverse((o) => {
+    if (o.isBone && o.name === 'head') headBone = o;
+    if (!o.isMesh) return;
+    const n = o.material?.name || '';
+    if (/hood$/.test(n) || o.name === 'hood') o.visible = false;
+    if (n === 'M_avatar_body_skin') bodyMat = o.material;
+    if (n === 'M_avatar_head_skin') { headMat = o.material; headMesh = o; }
+    if (n === 'M_avatar_eye') eyesMesh = o;
+    if (n === 'M_avatar_hair') o.visible = false;      // old spiky ribbon cards
+    if (n === 'M_avatar_hair_cap') cap = o;            // scalp shell, used as the surface to grow curls from
+  });
+  // face: drop the photo bake, use the body's own average skin tone so head, neck and hands match
+  const SKIN = new THREE.Color().setRGB(0.43, 0.28, 0.20, THREE.SRGBColorSpace); // medium brown
+  if (headMat) { headMat.map = null; headMat.color.copy(SKIN); headMat.roughness = 0.82; headMat.metalness = 0; headMat.clearcoat = 0; headMat.sheen = 0; if ('specularIntensity' in headMat) headMat.specularIntensity = 0.35; headMat.needsUpdate = true; }
+  av.traverse((o) => { if (o.isMesh && o.material?.name === 'M_avatar_body_skin') { o.material.color.copy(new THREE.Color().setRGB(0.92, 0.80, 0.72)); } });
+  // hair: instanced helical curls rooted on the scalp shell, riding the head bone
+  if (cap && headBone) {
+    const pos = cap.geometry.attributes.position, nor = cap.geometry.attributes.normal, idx = cap.geometry.index;
+    const skel = cap.skeleton; const hi = skel.bones.indexOf(headBone);
+    const toBone = new THREE.Matrix4().copy(skel.boneInverses[hi]).multiply(cap.bindMatrix);
+    const nm = new THREE.Matrix3().getNormalMatrix(toBone);
+    const pts = [];
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const tri = idx ? idx.count / 3 : pos.count / 3;
+    let totA = 0; for (let t = 0; t < tri; t++) { const ia = idx ? idx.getX(t * 3) : t * 3, ib = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, ic = idx ? idx.getX(t * 3 + 2) : t * 3 + 2; const a0 = new THREE.Vector3().fromBufferAttribute(pos, ia); totA += new THREE.Vector3().fromBufferAttribute(pos, ib).sub(a0).cross(new THREE.Vector3().fromBufferAttribute(pos, ic).sub(a0)).length() / 2; }
+    const dens = 4600 / totA;
+    const A = new THREE.Vector3(), Bv = new THREE.Vector3(), Cv = new THREE.Vector3();
+    for (let t = 0; t < tri; t++) {
+      const ia = idx ? idx.getX(t * 3) : t * 3, ib = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, ic = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      A.fromBufferAttribute(pos, ia); Bv.fromBufferAttribute(pos, ib); Cv.fromBufferAttribute(pos, ic);
+      const area = Bv.clone().sub(A).cross(Cv.clone().sub(A)).length() / 2;
+      let cnt = area * dens; cnt = Math.floor(cnt) + (rnd() < cnt % 1 ? 1 : 0);
+      for (let k = 0; k < cnt; k++) {
+        let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+        const p = A.clone().multiplyScalar(1 - u - v).addScaledVector(Bv, u).addScaledVector(Cv, v);
+        const n = new THREE.Vector3().fromBufferAttribute(nor, ia).multiplyScalar(1 - u - v).addScaledVector(new THREE.Vector3().fromBufferAttribute(nor, ib), u).addScaledVector(new THREE.Vector3().fromBufferAttribute(nor, ic), v).normalize();
+        pts.push([p.applyMatrix4(toBone), n.applyMatrix3(nm).normalize()]);
+      }
+    }
+    // fringe: grow curls forward over the forehead from the head skin, from ~6.5 cm above the eyes upward
+    if (headMesh && eyesMesh) {
+      eyesMesh.geometry.computeBoundingBox(); const eyeY = eyesMesh.geometry.boundingBox.getCenter(new THREE.Vector3()).y;
+      const hp = headMesh.geometry.attributes.position, hn = headMesh.geometry.attributes.normal, hx = headMesh.geometry.index;
+      const toBone2 = new THREE.Matrix4().copy(headMesh.skeleton.boneInverses[headMesh.skeleton.bones.indexOf(headBone)]).multiply(headMesh.bindMatrix);
+      const nm2 = new THREE.Matrix3().getNormalMatrix(toBone2);
+      const ht = hx ? hx.count / 3 : hp.count / 3; const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3();
+      for (let t = 0; t < ht; t++) {
+        const ia = hx ? hx.getX(t * 3) : t * 3, ib = hx ? hx.getX(t * 3 + 1) : t * 3 + 1, ic = hx ? hx.getX(t * 3 + 2) : t * 3 + 2;
+        P0.fromBufferAttribute(hp, ia); P1.fromBufferAttribute(hp, ib); P2.fromBufferAttribute(hp, ic);
+        const c = P0.clone().add(P1).add(P2).multiplyScalar(1 / 3), nn = new THREE.Vector3().fromBufferAttribute(hn, ia);
+        const edge = 0.074 + 0.018 * Math.min(1, Math.abs(c.x) / 0.07); // hairline curves up toward the temples
+        if (c.y < eyeY + edge || Math.abs(nn.x) > 0.8 || nn.y < -0.2) continue;
+        const area = P1.clone().sub(P0).cross(P2.clone().sub(P0)).length() / 2; let cnt = area * dens * 1.3; cnt = Math.floor(cnt) + (rnd() < cnt % 1 ? 1 : 0);
+        for (let k = 0; k < cnt; k++) { let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+          const p = P0.clone().multiplyScalar(1 - u - v).addScaledVector(P1, u).addScaledVector(P2, v);
+          pts.push([p.applyMatrix4(toBone2), nn.clone().applyMatrix3(nm2).normalize()]); }
+      }
+    }
+    const N = Math.min(pts.length, 5600);
+    // one curl: a short helix, 1.8 cm long, radius 4.5 mm, tube 1.6 mm
+    const helix = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const a = i * 1.15, h = i / 8; return new THREE.Vector3(Math.cos(a) * 0.0045 * (0.6 + h), h * 0.018, Math.sin(a) * 0.0045 * (0.6 + h)); }));
+    const geo = new THREE.TubeGeometry(helix, 10, 0.0017, 4, false);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x0f0b08, roughness: 0.6, metalness: 0 });
+    const hair = new THREE.InstancedMesh(geo, mat, N); hair.castShadow = true; hair.frustumCulled = false;
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), qs = new THREE.Quaternion();
+    for (let i = 0; i < N; i++) {
+      const [p, n] = pts[Math.floor(rnd() * pts.length)];
+      const dir = n.clone().add(new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(0.9)).normalize();
+      q.setFromUnitVectors(up, dir); qs.setFromAxisAngle(up, rnd() * 6.283); q.multiply(qs);
+      const sc = 0.8 + rnd() * 1.1; m4.compose(p.clone().addScaledVector(n, -0.001), q, new THREE.Vector3(sc, sc * (0.9 + rnd() * 0.8), sc));
+      hair.setMatrixAt(i, m4);
+    }
+    hair.instanceMatrix.needsUpdate = true; headBone.add(hair); window.__hair = { N, pts: pts.length };
+  }
+}
 const drawers = [1, 2, 3].map((i) => gl.dresser?.scene.getObjectByName(`obj_dresser_drawer_${i}`)).filter(Boolean).map((o) => ({ o, z0: o.position.z }));
 const wheels = ['obj_bike_wheel_front', 'obj_bike_wheel_rear', 'obj_bike_crank'].map((n) => gl.bike?.scene.getObjectByName(n)).filter(Boolean);
 

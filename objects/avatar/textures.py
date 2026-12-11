@@ -3,7 +3,7 @@ import json, os, math
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 
-R = "/home/oz/project-oz/refs/face/"
+R = "/home/user/project-oz/refs/face/"
 rng = np.random.default_rng(11)
 
 

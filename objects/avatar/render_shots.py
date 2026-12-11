@@ -1,6 +1,6 @@
 # exec'd from build.py (or standalone on avatar.blend). Shared-preview lighting, extra close-ups.
 import sys as _s
-_s.path.insert(0, "/home/oz/project-oz/tools")
+_s.path.insert(0, "/home/user/project-oz/tools")
 import preview as PV
 RES = (640, 360); SAMPLES = 32
 shots_arg = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--shots=")]

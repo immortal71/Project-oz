@@ -1,7 +1,7 @@
 """Shared loader: MakeHuman hm08 base mesh + targets -> numpy arrays in Blender space (Z up, metres, facing -Y)."""
 import numpy as np, os
-MH = "/home/oz/dl/mh/makehuman/data"
-MP = "/home/oz/dl/mpfb2/src/mpfb/data"
+MH = "/home/user/oz_dl/mh/makehuman/data"
+MP = "/home/user/oz_dl/mpfb2/src/mpfb/data"
 HEIGHT = 1.70
 MACRO = [("universal-male-young-averagemuscle-minweight", 0.45), ("universal-male-young-maxmuscle-minweight", 0.20),
          ("universal-male-young-averagemuscle-averageweight", 0.20),
