@@ -22,7 +22,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
@@ -106,7 +106,7 @@ const dimOuter = (m) => { // one double-sided mesh holds both faces, so split th
       .replace('#include <project_vertex>', '#include <project_vertex>\n vWP = (modelMatrix * vec4(transformed,1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float f = dot(normalize(vWN.xz + 1e-5), normalize(vWP.xz + 1e-5)); float ext = smoothstep(0.2, 0.6, f) * (1.0 - smoothstep(0.6, 0.85, abs(vWN.y))); gl_FragColor.rgb *= mix(1.0, 0.07, ext); }');
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n { float f = dot(normalize(vWN.xz + 1e-5), normalize(vWP.xz + 1e-5)); float ext = smoothstep(0.2, 0.6, f) * (1.0 - smoothstep(0.6, 0.85, abs(vWN.y))); gl_FragColor.rgb *= mix(1.0, 0.2, ext); }');
   };
   m.needsUpdate = true;
 };
@@ -116,7 +116,7 @@ scene.traverse((o) => {
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
   o.castShadow = !see; o.receiveShadow = true;
-  for (const m of mats) { if (m.name === 'M_room_wall_plaster' && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
+  for (const m of mats) { if (/^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
 let mixer = null;
