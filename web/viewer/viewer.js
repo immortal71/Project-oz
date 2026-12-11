@@ -71,7 +71,7 @@ place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
 scene.traverse((o) => {
-  if (/^ph_/.test(o.name)) o.visible = false;
+  if (/^ph_/.test(o.name) || o.name === 'step_prop_arcade') o.visible = false; // arcade cabinet on the stairs removed
   if (!o.isMesh) return;
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
