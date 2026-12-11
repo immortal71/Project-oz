@@ -80,6 +80,12 @@ scene.traverse((o) => {
 });
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
+if (gl.avatar) gl.avatar.scene.traverse((o) => {
+  if (!o.isMesh) return;
+  const m = o.material; const n = m?.name || '';
+  if (/hood$/.test(n) || o.name === 'hood') o.visible = false; // reads as a stray flap at the neck
+  if (/skin/.test(n)) { m.color.multiply(new THREE.Color(1.08, 0.97, 0.86)); m.roughness = Math.max(m.roughness, 0.62); } // warm out the grey-violet cast
+});
 const drawers = [1, 2, 3].map((i) => gl.dresser?.scene.getObjectByName(`obj_dresser_drawer_${i}`)).filter(Boolean).map((o) => ({ o, z0: o.position.z }));
 const wheels = ['obj_bike_wheel_front', 'obj_bike_wheel_rear', 'obj_bike_crank'].map((n) => gl.bike?.scene.getObjectByName(n)).filter(Boolean);
 
