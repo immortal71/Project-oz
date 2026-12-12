@@ -1,11 +1,10 @@
 {
- "built": "2026-12-12T14:04:56.215Z",
- "bytes": 15268248,
+ "built": "2026-12-12T14:19:55.623Z",
+ "bytes": 14875556,
  "sizes": {
   "avatar.glb": 2254812,
   "bike.glb": 909088,
   "bookshelf.glb": 225980,
-  "brain_jar.glb": 433208,
   "chess.glb": 1473492,
   "chair.glb": 85156,
   "desk.glb": 113328,
@@ -20,6 +19,7 @@
   "laptop.glb": 430116,
   "person.glb": 482112,
   "platform_bed.glb": 304632,
+  "research_notebook.glb": 40516,
   "road_bike.glb": 1711376,
   "room.glb": 2962504,
   "school_bag.glb": 434868,

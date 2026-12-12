@@ -83,7 +83,7 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
 }
 
 // load
-const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'brain_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'person.glb', ...NEW_FILES };
+const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'person.glb', ...NEW_FILES };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const jget = (u, fb) => fetch(u).then((r) => r.json()).catch(() => fb);
 const bar = document.getElementById('ld'); let done = 0; const total = Object.keys(FILES).length;
@@ -95,7 +95,7 @@ bar.style.opacity = 0;
 const L = layout.objects || {}; const roots = {};
 const place = (key, g, pos, rot = 0) => { if (!g) return; const r = new THREE.Group(); r.add(g.scene); r.position.copy(B(...pos)); r.rotation.y = rot * DEG; scene.add(r); roots[key] = r; };
 place('room', gl.room, [0, 0, 0]);
-for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['jar', 'jar', [-.5, 1.46, .75]], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
+for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
   const p = L[lk]?.pos || fb; const r = L[lk]?.rot_z_deg ?? (rot || 0); place(key, gl[key], p, r);
 }
 place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);

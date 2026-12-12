@@ -12,7 +12,7 @@ export const RIGHT_WALL = 1.8 + WIDEN;
 export const NEW_FILES = {
   chair: 'walnut_chair.glb', bed: 'platform_bed.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb',
   shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb',
-  bag: 'school_bag.glb', calendar: 'wall_calendar.glb',
+  bag: 'school_bag.glb', calendar: 'wall_calendar.glb', notebook: 'research_notebook.glb',
 };
 
 // parts of room.glb that the new models replace
@@ -31,6 +31,7 @@ export function placeNewModels(place, gltfs) {
   place('bag', gltfs.bag, [0.30, -1.02, 0], 90);                         // by the foot of the bed
   place('calendar', gltfs.calendar, [-1.79, 1.27, 1.12], 90);            // left wall, above the socket
   place('bed', gltfs.bed, [-0.815, -1.055, 0]);                          // headboard against the left wall
+  place('notebook', gltfs.notebook, [-0.50, 1.465, 0.75], -6);           // open research notebook, back right of the desk
 }
 
 /** Widen the shell, deepen the plaster and light the right half of the room. */
