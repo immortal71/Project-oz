@@ -125,7 +125,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 
 const FILES = {
   room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
-  cube: 'rubiks_cube.glb', jar: 'flatworm_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
+  cube: 'rubiks_cube.glb', jar: 'brain_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
   whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb',
   dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'person.glb', // dresser: only its training gear is used
   ...NEW_FILES,
@@ -331,7 +331,7 @@ const STOPS = [
   { key: 'opening', label: 'Opening', cam: [-0.86, -0.38, 1.7], tgt: [-0.72, 1.55, 1.02], fov: 44 },
   { key: 'lid', label: 'Stickers', cam: [-0.66, 1.58, 0.84], tgt: [-0.82, 1.22, 0.86], fov: 46, via: [[-0.05, 0.85, 1.3], [-0.2, 1.5, 1.15]] },
   { key: 'screen', side: 'right', label: 'OpenOncology', cam: [-0.7, 0.92, 1.1], tgt: [-0.7, 1.36, 0.86], fov: 42, via: [[-0.45, 1.25, 1.35]] },
-  { key: 'jar', side: 'right', label: 'Bioelectricity', cam: [-0.66, 1.2, 0.9], tgt: [-0.5, 1.46, 0.83], fov: 30 },
+  { key: 'jar', side: 'right', label: 'Bioelectricity', cam: [-0.72, 1.06, 0.93], tgt: [-0.5, 1.46, 0.835], fov: 30 },
   { key: 'cube', label: 'Cube', cam: [-0.86, 1.14, 0.93], tgt: [-1.02, 1.42, 0.79], fov: 36 },
   { key: 'chess', label: 'Chess', cam: [-1.0, 0.82, 1.2], tgt: [-1.3, 1.21, 0.77], fov: 42 },
   { key: 'whiteboard', label: 'Whiteboard', cam: [0.4, 0.28, 1.42], tgt: [-1.8, 0.3, 1.35], fov: 44, via: [[-0.4, 0.45, 1.55]] },

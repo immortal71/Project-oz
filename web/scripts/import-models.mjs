@@ -154,3 +154,30 @@ for (const [out, from, to] of [['shelf_books_a', 0.0, 0.50], ['shelf_books_b', 0
   const doc = await load('chair');
   await save(doc, 'walnut_chair', await place(doc, 'walnut_chair', { size: ([, h]) => Array(3).fill(0.98 / h) }));
 }
+
+// ---- brain specimen jar: 0.17 m tall. One blended mesh in the source, so split it into solid and glass
+// parts by the texture's alpha, otherwise the brain and cap sort wrongly behind the glass.
+{
+  const doc = await load('brain_jar');
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  const glass = prim.getMaterial();
+  const { data, info } = await sharp(Buffer.from(glass.getBaseColorTexture().getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const uv = prim.getAttribute('TEXCOORD_0'), idx = prim.getIndices();
+  const alphaAt = (u, v) => data[(Math.min(info.height - 1, Math.floor((((v % 1) + 1) % 1) * info.height)) * info.width + Math.min(info.width - 1, Math.floor((((u % 1) + 1) % 1) * info.width))) * 4 + 3];
+  const solid = [], clear = [], t = [[], [], []];
+  for (let i = 0; i < idx.getCount(); i += 3) {
+    const ids = [0, 1, 2].map((k) => idx.getScalar(i + k));
+    ids.forEach((id, k) => uv.getElement(id, t[k]));
+    const mid = [0, 1].map((c) => (t[0][c] + t[1][c] + t[2][c]) / 3);
+    const samples = [mid, ...t.map((p) => [(p[0] + mid[0] * 2) / 3, (p[1] + mid[1] * 2) / 3])].map((p) => alphaAt(...p));
+    (samples.reduce((a, b) => a + b, 0) / samples.length > 225 ? solid : clear).push(...ids);
+  }
+  const buffer = doc.getRoot().listBuffers()[0];
+  const accessor = (ids) => doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(ids)).setBuffer(buffer);
+  const opaque = glass.clone().setName('M_brain_solid').setAlphaMode('OPAQUE');
+  glass.setName('M_brain_glass').setDoubleSided(false);
+  doc.getRoot().listMeshes()[0].addPrimitive(prim.clone().setMaterial(opaque).setIndices(accessor(solid)));
+  prim.setIndices(accessor(clear));
+  console.log('brain jar triangles: solid', solid.length / 3, 'glass', clear.length / 3);
+  await save(doc, 'brain_jar', await place(doc, 'brain_jar', { size: ([, h]) => Array(3).fill(0.17 / h) }));
+}
