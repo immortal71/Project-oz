@@ -16,7 +16,8 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { OPENING, STICKERS, STICKER_ORDER, STOPS_TEXT, STEPS, FLY } from './content.js';
 import { createStarView } from './views/starView.js';
 import { createCityView } from './views/cityView.js';
-import { NEW_FILES, RIGHT_WALL, placeNewModels, restyleRoom, fitWardrobe } from './room.js';
+import { DAY, NEW_FILES, RIGHT_WALL, placeNewModels, restyleRoom, fitWardrobe } from './room.js';
+import { daylight } from './daylight.js';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 gsap.ticker.lagSmoothing(0); // keep scroll tweens on wall-clock time even when a frame is slow
@@ -226,6 +227,7 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
   restyleRoom(gltfs.room, scene);
   openWardrobe = fitWardrobe(roots.wardrobe, gltfs.dresser);
   for (const r of Object.values(roots)) prepMaterials(r);
+  if (DAY) { daylight({ scene, renderer, room: gltfs.room, mobile: isMobile }); document.body.classList.add('day'); }
   // the placeholder empties in room.glb are not geometry
   roots.room?.traverse((o) => { if (/^ph_/.test(o.name)) o.visible = false; });
 

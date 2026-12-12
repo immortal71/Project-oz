@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 
+export const DAY = true;                  // false brings back the 2 AM lamp-lit look
 export const WIDEN = 0.7;                 // metres added to the room on the right so the furniture can breathe
 export const RIGHT_WALL = 1.8 + WIDEN;
 
@@ -57,6 +58,7 @@ export function restyleRoom(gltf, scene) {
   // the chess poster hung behind the wardrobe: move it along the wall, next to the small shelf
   const poster = room.getObjectByName('obj_room_poster_chess');
   if (poster) poster.position.z += 0.96;
+  if (DAY) return; // daylight.js paints the walls and lights the room
   // deeper, warmer-grey plaster so the walnut and lamp light stand out
   const tinted = new Set();
   room.traverse((o) => {

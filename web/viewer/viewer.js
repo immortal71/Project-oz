@@ -12,7 +12,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
-import { NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+import { DAY, NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+import { daylight } from '../src/daylight.js';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
 const DEG = Math.PI / 180;
@@ -33,7 +34,7 @@ const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularSh
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.09;
 // swapped for a real captured night sky below once it loads (CC0, moonless_golf_1k)
-(async () => {
+if (!DAY) (async () => {
   try {
     const t = await fetch('./env/night.hdr.txt').then((r) => r.text());
     const bin = atob(t), u = new Uint8Array(bin.length);
@@ -118,10 +119,11 @@ scene.traverse((o) => {
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
   o.castShadow = !see; o.receiveShadow = true;
-  for (const m of mats) { if (/^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
+  for (const m of mats) { if (!DAY && /^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
 restyleRoom(gl.room, scene);
+if (DAY) daylight({ scene, renderer, room: gl.room, mobile: isMobile });
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
 // ---- avatar: generic clean face + fresh curly hair (the baked photo-fit head and ribbon hair are replaced)

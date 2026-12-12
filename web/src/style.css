@@ -84,6 +84,14 @@ kbd { font-family: var(--cond); font-size: 0.8em; border: 1px solid rgba(235,227
 .view-close { position: fixed; z-index: 25; top: 1.25rem; right: 1.5rem; font-family: var(--cond); font-size: 1rem; color: var(--paper); background: rgba(16,19,27,.6); border: 1px solid rgba(235,227,211,.3); padding: .4rem .8rem; cursor: pointer; }
 #fade { position: fixed; inset: 0; z-index: 22; background: #e9ecef; opacity: 0; pointer-events: none; }
 
+/* Daytime room: the walls are bright, so the text needs a firmer backing */
+body.day .opening::before { content: ''; position: absolute; inset: -5rem -7rem -4rem -9rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(12,14,20,.72), rgba(12,14,20,0)); }
+body.day .panel::before { background: radial-gradient(closest-side, rgba(12,14,20,.9) 40%, rgba(12,14,20,0)); }
+body.day #steps .step { background: rgba(16,19,27,.72); padding: .35rem .7rem .4rem; }
+body.day #progress { filter: drop-shadow(0 0 2px rgba(10,12,18,.95)) drop-shadow(0 0 6px rgba(10,12,18,.55)); }
+body.day #progress button { color: #d8d3c8; }
+body.day #progress button.on { color: var(--paper); }
+
 body.pointer, body.pointer * { cursor: pointer; }
 
 @media (max-width: 720px) {
