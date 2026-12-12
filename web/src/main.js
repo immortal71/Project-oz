@@ -140,7 +140,8 @@ async function loadAll() {
     getJSON(`${BASE}data/chess__position.json`),
     getJSON(`${BASE}data/avatar__placement.json`, {}),
   ]);
-  const modelUrls = await getJSON(`${BASE}data/model_urls.json`, {});
+  // model_urls.json points at the hosted copy; the dev server loads public/models instead
+  const modelUrls = import.meta.env.DEV ? {} : await getJSON(`${BASE}data/model_urls.json`, {});
   const sizes = manifest.sizes || {};
   const weight = (f) => sizes[f] || 5e5;
   const totalW = Object.values(FILES).reduce((a, f) => a + weight(f), 0);
