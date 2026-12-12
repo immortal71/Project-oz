@@ -16,6 +16,7 @@ import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { OPENING, STICKERS, STICKER_ORDER, STOPS_TEXT, STEPS, FLY } from './content.js';
 import { createStarView } from './views/starView.js';
 import { createCityView } from './views/cityView.js';
+import { NEW_FILES, RIGHT_WALL, placeNewModels, restyleRoom, fitWardrobe } from './room.js';
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 gsap.ticker.lagSmoothing(0); // keep scroll tweens on wall-clock time even when a frame is slow
@@ -38,7 +39,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 1.75))
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
@@ -122,10 +123,11 @@ const loader = new GLTFLoader(loadingManager);
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 const FILES = {
-  room: 'room.glb', desk: 'desk.glb', chair: 'chair.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
+  room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
   cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
   whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb',
-  dresser: 'dresser.glb', bike: 'bike.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'avatar.glb',
+  dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'avatar.glb', // dresser: only its training gear is used
+  ...NEW_FILES,
 };
 
 async function getJSON(url, fallback = null) {
@@ -196,8 +198,7 @@ let mixer = null, headBone = null, neckBone = null;
 const sticker = { meshes: [], byKey: {} };
 const cube = { cubies: [], moves: [] };
 const chess = {};
-const drawers = [];
-const wheels = [];
+let openWardrobe = () => {};
 let ownBook = null, ownBookBase = 0, sashL = null, sashR = null, sashLBase = 0, sashRBase = 0;
 const clickTargets = { telescope: null, window: [] };
 
@@ -210,19 +211,20 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
     ['desk', 'desk', [-0.95, 1.29, 0]], ['chair', 'chair', [-0.86, 0.66, 0], 180], ['laptop', 'laptop', [-0.8, 1.24, 0.75]],
     ['lamp', 'lamp', [-1.45, 1.5, 0.75], -30], ['cube', 'cube', [-1.02, 1.42, 0.75], 17], ['jar', 'jar', [-0.5, 1.46, 0.75]],
     ['mug', 'mug', [-0.48, 1.1, 0.75], 35], ['chess', 'chess', [-1.3, 1.21, 0.75], 8], ['whiteboard', 'whiteboard', [-1.8, 0.3, 0.9], 90],
-    ['telescope', 'telescope', [0.3, 1.1, 0], 90], ['bookshelf', 'bookshelf', [1.38, 1.6, 0]], ['dresser', 'dresser', [1.8, 0.86, 0], 90],
-    ['bike', 'bike', [1.58, -0.72, 0], 90],
+    ['telescope', 'telescope', [0.3, 1.1, 0], 90],
   ];
   for (const [key, lk, fb, rot] of map) {
-    let [p, r] = at(lk, fb, rot || 0);
-    if (key === 'dresser') r = 90; // dresser.glb front faces +Y (NOTES.md), not -Y like the layout convention
+    const [p, r] = at(lk, fb, rot || 0);
     place(key, gltfs[key], p, r);
   }
+  placeNewModels(place, gltfs);
   place('pencup', gltfs.pencup, [-1.5, 1.2, 0.75]);
   place('notes', gltfs.notes, [-0.62, 1.02, 0.75], -12);
   const seat = L.avatar_seat?.pos || [-0.86, 0.68, 0.45];
   place('avatar', gltfs.avatar, avatarPlace.pos || [seat[0], seat[1], 0], avatarPlace.rot_z_deg ?? 180);
 
+  restyleRoom(gltfs.room, scene);
+  openWardrobe = fitWardrobe(roots.wardrobe, gltfs.dresser);
   for (const r of Object.values(roots)) prepMaterials(r);
   // the placeholder empties in room.glb are not geometry
   roots.room?.traverse((o) => { if (/^ph_/.test(o.name)) o.visible = false; });
@@ -283,19 +285,9 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
     }
   }
 
-  // bookshelf, dresser, bike, window
+  // bookshelf, window
   ownBook = gltfs.bookshelf?.scene.getObjectByName('obj_bookshelf_ownbook_1');
   if (ownBook) ownBookBase = ownBook.position.z;
-  for (const i of [1, 2, 3]) {
-    const d = gltfs.dresser?.scene.getObjectByName(`obj_dresser_drawer_${i}`);
-    if (d) drawers.push({ o: d, z0: d.position.z });
-  }
-  for (const n of ['obj_bike_wheel_front', 'obj_bike_wheel_rear', 'obj_bike_crank']) {
-    const o = gltfs.bike?.scene.getObjectByName(n); if (o) wheels.push({ o, k: n.includes('crank') ? 0.38 : 1 });
-  }
-  const chain = gltfs.bike?.scene.getObjectByName('obj_bike_chain');
-  if (chain?.material?.map) R.chainMap = chain.material.map;
-
   sashL = gltfs.room?.scene.getObjectByName('obj_room_sash_L');
   sashR = gltfs.room?.scene.getObjectByName('obj_room_sash_R');
   if (sashL) sashLBase = sashL.rotation.y;
@@ -341,11 +333,11 @@ const STOPS = [
   { key: 'cube', label: 'Cube', cam: [-0.86, 1.14, 0.93], tgt: [-1.02, 1.42, 0.79], fov: 36 },
   { key: 'chess', label: 'Chess', cam: [-1.0, 0.82, 1.2], tgt: [-1.3, 1.21, 0.77], fov: 42 },
   { key: 'whiteboard', label: 'Whiteboard', cam: [0.4, 0.28, 1.42], tgt: [-1.8, 0.3, 1.35], fov: 44, via: [[-0.4, 0.45, 1.55]] },
-  { key: 'bookshelf', label: 'Books', cam: [1.2, 0.3, 1.2], tgt: [1.38, 1.5, 0.92], fov: 55 },
-  { key: 'dresser', label: 'Drawers', cam: [0.35, 0.7, 1.35], tgt: [1.6, 0.86, 0.55], fov: 46 },
-  { key: 'bike', label: 'Bike', cam: [0.2, -0.45, 1.1], tgt: [1.58, -0.72, 0.45], fov: 50 },
+  { key: 'bookshelf', label: 'Books', cam: [1.25, 0.15, 1.2], tgt: [1.45, 1.5, 0.92], fov: 55 },
+  { key: 'wardrobe', label: 'Wardrobe', cam: [0.15, 0.2, 1.35], tgt: [RIGHT_WALL - 0.4, 0.64, 1.0], fov: 56 },
+  { key: 'bike', label: 'Bike', cam: [0.55, -0.4, 1.2], tgt: [RIGHT_WALL - 0.3, -0.74, 0.6], fov: 52 },
   { key: 'telescope', label: 'Telescope and window', cam: [0.3, -0.35, 1.35], tgt: [0.3, 1.6, 1.3], fov: 50 },
-  { key: 'cutaway', label: 'The room', cam: [-1.2, -6.4, 3.9], tgt: [0.15, 0.2, 0.2], fov: 40, via: [[0.3, -1.4, 1.8]] },
+  { key: 'cutaway', label: 'The room', cam: [-0.9, -6.6, 4.0], tgt: [0.4, 0.2, 0.2], fov: 41, via: [[0.3, -1.4, 1.8]] },
   { key: 'stairs', label: 'Stairs', cam: [2.7, -2.5, 0.35], tgt: [0.55, -2.1, -0.35], fov: 50, via: [[2.6, -4.6, 2.0]] },
   { key: 'soon', label: 'More soon', cam: [2.3, -3.7, -0.25], tgt: [0.55, -3.4, -1.0], fov: 45 },
 ];
@@ -703,10 +695,7 @@ function frame() {
   updateCube(clamp01((state.t - 3.7) / 1.0));
   updateChess();
   if (ownBook) ownBook.position.z = ownBookBase + 0.13 * ease(clamp01((state.t - 6.35) / 0.6));
-  drawers.forEach((d, i) => { d.o.position.z = d.z0 - 0.3 * ease(clamp01((state.t - 7.3 - i * 0.22) / 0.3)); });
-  const spin = dt * (0.4 + state.vel * 14);
-  for (const w of wheels) w.o.rotation.z -= spin * w.k;
-  if (R.chainMap) R.chainMap.offset.x += spin * 0.05;
+  openWardrobe(ease(clamp01((state.t - 7.35) / 0.55)) * (1 - ease(clamp01((state.t - 8.35) / 0.4))));
   if (sashL) sashL.rotation.y = sashLBase - 80 * DEG * ease(state.sash);
   if (sashR) sashR.rotation.y = sashRBase + 80 * DEG * ease(state.sash);
 

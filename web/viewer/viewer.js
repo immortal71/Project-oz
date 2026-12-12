@@ -12,9 +12,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
+import { NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
-const WIDEN = 0.7;                 // metres added to the room on the right so the furniture can breathe
-const RIGHT_WALL = 1.8 + WIDEN;
 const DEG = Math.PI / 180;
 const isMobile = matchMedia('(max-width: 720px), (pointer: coarse)').matches;
 const canvas = document.getElementById('gl');
@@ -82,7 +82,7 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
 }
 
 // load
-const FILES = { room: 'room.glb', desk: 'desk.glb', chair: 'walnut_chair.glb', bed: 'platform_bed.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb', shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb', bag: 'school_bag.glb', calendar: 'wall_calendar.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb' };
+const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb', ...NEW_FILES };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const jget = (u, fb) => fetch(u).then((r) => r.json()).catch(() => fb);
 const bar = document.getElementById('ld'); let done = 0; const total = Object.keys(FILES).length;
@@ -98,18 +98,7 @@ for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', '
   const p = L[lk]?.pos || fb; const r = L[lk]?.rot_z_deg ?? (rot || 0); place(key, gl[key], p, r);
 }
 place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);
-// downloaded models (see CREDITS.md): real size, origin at bottom-centre
-place('bookshelf', gl.bookshelf, [1.45, 1.6, 0]);                  // back wall, fully visible beside the window
-place('wardrobe', gl.wardrobe, [RIGHT_WALL - .275, .64, 0], -90);  // right wall, its own space
-place('bike', gl.bike, [RIGHT_WALL - .30, -.74, 0], 90);           // leaning on the right wall
-const shelfD = 0.227 / 2;                               // half the shelf depth, so its flanges touch the wall
-place('shelfA', gl.shelf, [-1.0, 1.6 - shelfD, 1.328]);
-if (gl.shelf) place('shelfB', { scene: gl.shelf.scene.clone() }, [RIGHT_WALL - shelfD, -.66, 1.328], -90);
-place('booksA', gl.booksA, [-1.07, 1.515, 1.55]);
-place('booksB', gl.booksB, [RIGHT_WALL - .085, -.66, 1.55], -90);
-place('bag', gl.bag, [.30, -1.02, 0], 90);              // by the foot of the bed
-place('calendar', gl.calendar, [-1.79, 1.27, 1.12], 90);  // left wall, above the socket
-place('bed', gl.bed, [-.815, -1.055, 0]);                // headboard against the left wall
+placeNewModels(place, gl);
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
 const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
@@ -125,7 +114,6 @@ const dimOuter = (m) => { // one double-sided mesh holds both faces, so split th
 };
 scene.traverse((o) => {
   if (/^ph_/.test(o.name) || o.name === 'step_prop_arcade') o.visible = false; // arcade cabinet on the stairs removed
-  if (/^obj_room_(shelf_(A|B|books)|backpack|calendar|bed_frame|mattress|duvet|pillow|scuff_bed)/.test(o.name)) o.visible = false; // replaced by the new models
   if (!o.isMesh) return;
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
@@ -133,29 +121,7 @@ scene.traverse((o) => {
   for (const m of mats) { if (/^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
-// widen the room: push every part of the shell right of x = 1.05 (right wall, floor edge, fixtures) outward.
-// The stairs and the window sit left of that line, so they do not move.
-if (gl.room) {
-  const room = gl.room.scene; scene.updateMatrixWorld(true);
-  const v = new THREE.Vector3(), inv = new THREE.Matrix4();
-  room.traverse((o) => {
-    if (!o.isMesh) return;
-    const geo = o.geometry.clone(), src = geo.attributes.position, out = new Float32Array(src.count * 3);
-    inv.copy(o.matrixWorld).invert();
-    for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i).applyMatrix4(o.matrixWorld); if (v.x > 1.05) v.x += WIDEN; v.applyMatrix4(inv).toArray(out, i * 3); }
-    geo.setAttribute('position', new THREE.BufferAttribute(out, 3)); geo.computeBoundingBox(); geo.computeBoundingSphere(); o.geometry = geo;
-  });
-}
-// the chess poster hung behind the wardrobe: move it along the wall, between the wardrobe and the small shelf
-const poster = gl.room?.scene.getObjectByName('obj_room_poster_chess'); if (poster) poster.position.z += 0.96;
-// deeper, warmer-grey plaster so the walnut and lamp light stand out
-const tinted = new Set();
-gl.room?.scene.traverse((o) => { const m = o.material; if (m && /wall_plaster/.test(m.name) && !tinted.has(m)) { tinted.add(m); m.color.multiply(new THREE.Color().setRGB(0.36, 0.38, 0.43)); } });
-// soft practical light for the right half of the room, which the desk lamp never reaches
-const warm = (pos, power, range) => { const l = new THREE.PointLight(0xffb676, power, range, 2); l.position.copy(B(...pos)); scene.add(l); };
-warm([RIGHT_WALL - .24, -.66, 1.40], 0.35, 1.6);   // under the right-hand shelf, washing the bike
-warm([1.45, 1.22, 2.02], 0.55, 2.0);               // above the bookshelf
-warm([1.35, -.15, 2.35], 1.4, 3.6);                // ceiling fill for wardrobe and floor
+restyleRoom(gl.room, scene);
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
 // ---- avatar: generic clean face + fresh curly hair (the baked photo-fit head and ribbon hair are replaced)

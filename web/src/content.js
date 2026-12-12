@@ -71,13 +71,13 @@ export const STOPS_TEXT = {
       'The two blank spines are mine. Two books I have written, unpublished.',
     ],
   },
-  dresser: {
+  wardrobe: {
     title: 'Endurance',
     body: ['Boxing. Running: 5K under 25 minutes, 10K around 48 to 50.'],
   },
   bike: {
     title: 'Swim, bike, run',
-    body: ['Training for a triathlon. Scroll faster, the wheels spin faster.'],
+    body: ['Training for a triathlon: swim, bike, run.'],
   },
   telescope: {
     title: 'Looking up, looking out',
