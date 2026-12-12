@@ -8,6 +8,19 @@
   Source: <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame>.
   Modified: decimated, rescaled, rearranged, piece surfaces re-textured as wood.
 
+- **Wardrobe** by rizky alamsyah. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/wardrobe-e48bb01993c7464ea09a02465c87d25d>.
+  Modified: rescaled, retinted.
+- **B'Twin Triban 100 Road Bike** by Tomaso. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/btwin-triban-100-road-bike-1443433035054564801ca9098c7e6e9f>.
+  Modified: rescaled, simplified, frame retinted.
+- **Simple Wall Shelf 2.0** by Blender3D. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/simple-wall-shelf-20-c25c7fc819e844b1a4fe3d0174b50e8c>.
+  Modified: rescaled, textures resized.
+- **Hand Painted Old Books Geometry Nodes** by xvirei. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/hand-painted-old-books-geometry-nodes-20597aaac311464498943f01a2cb7d1e>.
+  Modified: two short runs cut from the set, rescaled.
+
 ## Other required credits
 
 - OWASP Cornucopia logo, OWASP Foundation,

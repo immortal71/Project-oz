@@ -1,0 +1,108 @@
+// node scripts/import-models.mjs : assets_in/<name>/model.glb -> objects/<out>/<out>.glb
+// Scales to real size, puts the origin at bottom-centre, faces the model the way the room expects and retints it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { NodeIO, getBounds } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { dedup, prune, weld, simplify, textureCompress } from '@gltf-transform/functions';
+import { MeshoptSimplifier } from 'meshoptimizer';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const load = (name) => io.read(path.join(ROOT, 'assets_in', name, 'model.glb'));
+const quatY = (deg) => [0, Math.sin((deg * Math.PI) / 360), 0, Math.cos((deg * Math.PI) / 360)];
+const quatX = (deg) => [Math.sin((deg * Math.PI) / 360), 0, 0, Math.cos((deg * Math.PI) / 360)];
+
+// wrap the scene as  root(tilt) > offset(centre on the floor) > turn(rotate + scale) > original nodes
+async function place(doc, out, { turn = [0, 0, 0, 1], size, tilt = [0, 0, 0, 1] }) {
+  const scene = doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0];
+  const inner = doc.createNode(`obj_${out}_turn`).setRotation(turn);
+  for (const c of scene.listChildren()) { scene.removeChild(c); inner.addChild(c); }
+  const offset = doc.createNode(`obj_${out}_offset`).addChild(inner);
+  const root = doc.createNode(`obj_${out}`).addChild(offset);
+  scene.addChild(root);
+  let b = getBounds(scene);
+  const scale = size(b.max.map((v, i) => v - b.min[i]));
+  // scale sits above the rotation so it applies to room axes (x = width, y = height, z = depth)
+  offset.setScale(scale);
+  b = getBounds(scene);
+  offset.setTranslation([-(b.min[0] + b.max[0]) / 2, -b.min[1], -(b.min[2] + b.max[2]) / 2]);
+  root.setRotation(tilt);
+  b = getBounds(scene);
+  return b.max.map((v, i) => +(v - b.min[i]).toFixed(3));
+}
+
+async function editPixels(texture, fn) {
+  const { data, info } = await sharp(Buffer.from(texture.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 3) fn(data, i);
+  texture.setImage(await sharp(data, { raw: info }).png().toBuffer()).setMimeType('image/png');
+}
+
+async function save(doc, out, dims) {
+  await doc.transform(dedup(), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 88 }));
+  const dir = path.join(ROOT, 'objects', out);
+  fs.mkdirSync(dir, { recursive: true });
+  await io.write(path.join(dir, `${out}.glb`), doc);
+  console.log(out.padEnd(14), 'w/h/d (m)', dims.join(' x '), ` ${(fs.statSync(path.join(dir, `${out}.glb`)).size / 1e6).toFixed(2)} MB`);
+}
+
+// ---- wardrobe: 1.0 w x 2.0 h x 0.55 d, warm walnut, bronze trim instead of bright grey
+{
+  const doc = await load('wardrobe');
+  const m = doc.getRoot().listMaterials()[0];
+  await editPixels(m.getBaseColorTexture(), (d, i) => {
+    const r = d[i], g = d[i + 1], b = d[i + 2], max = Math.max(r, g, b), min = Math.min(r, g, b);
+    if (max > 100 && max - min < 30) { d[i] = max * 0.40; d[i + 1] = max * 0.30; d[i + 2] = max * 0.19; }
+    else { d[i] = Math.min(255, r * 1.75); d[i + 1] = Math.min(255, g * 1.65); d[i + 2] = Math.min(255, b * 1.55); }
+  });
+  // glTF packs roughness in G: lift the glossy wood to a satin finish
+  await editPixels(m.getMetallicRoughnessTexture(), (d, i) => { d[i + 1] = Math.min(255, d[i + 1] + 45); });
+  await save(doc, 'wardrobe', await place(doc, 'wardrobe', { size: ([w, h, z]) => [1.0 / w, 2.0 / h, 0.55 / z] }));
+}
+
+// ---- road bike: 1.7 m long, charcoal frame, leaning 5 degrees toward the wall behind it
+{
+  const doc = await load('bike');
+  for (const m of doc.getRoot().listMaterials()) if (m.getName() === 'Material.002') m.setBaseColorFactor([0.075, 0.08, 0.092, 1]);
+  await MeshoptSimplifier.ready;
+  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.3, error: 0.0008 }));
+  await save(doc, 'road_bike', await place(doc, 'road_bike', { tilt: quatX(5), size: ([w]) => Array(3).fill(1.7 / w) }));
+}
+
+// ---- wall shelf: 0.56 m wide, wall flange at the back
+{
+  const doc = await load('wall_shelf');
+  await save(doc, 'wall_shelf', await place(doc, 'wall_shelf', { turn: quatY(-90), size: ([w]) => Array(3).fill(0.56 / w) }));
+}
+
+// ---- books: two short runs cut from the long row (tallest book 0.21 m)
+for (const [out, from, to] of [['shelf_books_a', 0.0, 0.50], ['shelf_books_b', 0.64, 0.98]]) {
+  const doc = await load('books');
+  const scene = doc.getRoot().listScenes()[0];
+  const full = getBounds(scene), width = full.max[0] - full.min[0], height = full.max[1] - full.min[1];
+  for (const node of doc.getRoot().listNodes().filter((n) => n.getMesh())) {
+    const W = node.getWorldMatrix();
+    for (const prim of node.getMesh().listPrimitives()) {
+      const pos = prim.getAttribute('POSITION'), idx = prim.getIndices(), p = [0, 0, 0];
+      const at = (k) => { pos.getElement(k, p); return p.slice(); };
+      const ids = Array.from({ length: idx ? idx.getCount() : pos.getCount() }, (_, k) => (idx ? idx.getScalar(k) : k));
+      // group triangles into separate books (vertices sharing a position belong together)
+      const parent = new Map(), key = (k) => at(k).map((v) => v.toFixed(4)).join();
+      const find = (a) => { while (parent.get(a) !== a) { parent.set(a, parent.get(parent.get(a))); a = parent.get(a); } return a; };
+      const keys = ids.map(key); keys.forEach((k) => parent.has(k) || parent.set(k, k));
+      for (let t = 0; t < ids.length; t += 3) for (const j of [1, 2]) parent.set(find(keys[t + j]), find(keys[t]));
+      const span = new Map();
+      ids.forEach((v, n) => { const c = at(v), x = W[0] * c[0] + W[4] * c[1] + W[8] * c[2] + W[12], r = find(keys[n]), s = span.get(r) || [x, x]; span.set(r, [Math.min(s[0], x), Math.max(s[1], x)]); });
+      const keep = ids.filter((_, n) => { const s = span.get(find(keys[n])), mid = ((s[0] + s[1]) / 2 - full.min[0]) / width; return mid >= from && mid < to; });
+      if (keep.length) prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(keep)).setBuffer(doc.getRoot().listBuffers()[0]));
+      else prim.dispose();
+    }
+    if (!node.getMesh().listPrimitives().length) node.setMesh(null);
+  }
+  // compact so the dropped books neither ship nor count towards the bounds
+  const { compactPrimitive } = await import('@gltf-transform/functions');
+  for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) compactPrimitive(prim);
+  await save(doc, out, await place(doc, out, { size: () => Array(3).fill(0.21 / height) }));
+}

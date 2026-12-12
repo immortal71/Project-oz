@@ -12,3 +12,5 @@ objects/avatar/face_*.png
 objects/avatar/preview_face_close.png
 objects/avatar/preview_front.png
 objects/avatar/preview_34.png
+# raw downloads stay local; processed copies live in objects/
+assets_in/*/model.glb
