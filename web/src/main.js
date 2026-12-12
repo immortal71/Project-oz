@@ -125,7 +125,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 
 const FILES = {
   room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
-  cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
+  cube: 'rubiks_cube.glb', jar: 'flatworm_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
   whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb',
   dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'person.glb', // dresser: only its training gear is used
   ...NEW_FILES,

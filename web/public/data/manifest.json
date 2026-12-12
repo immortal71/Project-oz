@@ -1,6 +1,6 @@
 {
- "built": "2026-12-12T12:02:13.700Z",
- "bytes": 14835040,
+ "built": "2026-12-12T12:26:02.174Z",
+ "bytes": 14936788,
  "sizes": {
   "avatar.glb": 2254812,
   "bike.glb": 909088,
@@ -15,6 +15,7 @@
   "specimen_jar.glb": 53092,
   "sticky_notes.glb": 69912,
   "dresser.glb": 204848,
+  "flatworm_jar.glb": 101748,
   "lamp.glb": 92932,
   "laptop.glb": 430116,
   "person.glb": 482112,

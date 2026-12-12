@@ -35,6 +35,9 @@
 - **Raju Sitting Talking** by faizalramlan. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/raju-sitting-talking-83b49c7900904966b18769a3c0f792b2>.
   Modified: re-posed seated at the desk, new typing animation, jumper retinted.
+- **Brocal Quadra Jar** by Jorge.Figueroa. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/brocal-quadra-jar-978cc1d106b04c6791ae45aab557f909>.
+  Modified: rescaled, clear glass, fluid and flatworm added.
 
 ## Other required credits
 
