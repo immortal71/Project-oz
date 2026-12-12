@@ -1,6 +1,6 @@
 {
- "built": "2026-12-12T11:50:15.148Z",
- "bytes": 14352928,
+ "built": "2026-12-12T12:02:13.700Z",
+ "bytes": 14835040,
  "sizes": {
   "avatar.glb": 2254812,
   "bike.glb": 909088,
@@ -17,6 +17,7 @@
   "dresser.glb": 204848,
   "lamp.glb": 92932,
   "laptop.glb": 430116,
+  "person.glb": 482112,
   "platform_bed.glb": 304632,
   "road_bike.glb": 1711376,
   "room.glb": 2962504,

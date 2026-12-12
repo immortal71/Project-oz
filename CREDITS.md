@@ -32,6 +32,9 @@
 - **Old Wooden Chair** by MaX3Dd. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/old-wooden-chair-f7648b43d29944799e31970ea977d38b>.
   Modified: rescaled.
+- **Raju Sitting Talking** by faizalramlan. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/raju-sitting-talking-83b49c7900904966b18769a3c0f792b2>.
+  Modified: re-posed seated at the desk, new typing animation, jumper retinted.
 
 ## Other required credits
 
