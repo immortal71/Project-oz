@@ -20,6 +20,12 @@
 - **Hand Painted Old Books Geometry Nodes** by xvirei. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/hand-painted-old-books-geometry-nodes-20597aaac311464498943f01a2cb7d1e>.
   Modified: two short runs cut from the set, rescaled.
+- **Backpack** by irovetskiy. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/backpack-82c13f3487f84657bff6ae9a028eec49>.
+  Modified: rescaled, retinted charcoal.
+- **Calendar Wall - 3MB** by Mehdi Shahsavan. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/calendar-wall-3mb-03df12d6917a406da7a2b3ee333faba6>.
+  Modified: rescaled, page replaced with a December 2026 design.
 
 ## Other required credits
 

@@ -106,3 +106,36 @@ for (const [out, from, to] of [['shelf_books_a', 0.0, 0.50], ['shelf_books_b', 0
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) compactPrimitive(prim);
   await save(doc, out, await place(doc, out, { size: () => Array(3).fill(0.21 / height) }));
 }
+
+// ---- backpack: 0.44 m tall, charcoal instead of pale grey
+{
+  const doc = await load('backpack');
+  for (const m of doc.getRoot().listMaterials()) if (m.getName() === 'material') m.setBaseColorFactor([0.03, 0.033, 0.04, 1]).setRoughnessFactor(0.75);
+  await save(doc, 'school_bag', await place(doc, 'school_bag', { size: ([, h]) => Array(3).fill(0.44 / h) }));
+}
+
+// ---- wall calendar: 0.32 m wide, its 2024 year sheet replaced by December 2026
+{
+  const doc = await load('calendar');
+  const texture = doc.getRoot().listMaterials()[0].getBaseColorTexture();
+  const W = 1653, H = 1948;                       // the page as it reads on the wall
+  const ink = '#2b2a28', red = '#a4472f', cell = 205, x0 = 110, y0 = 1010;
+  const days = Array.from({ length: 31 }, (_, i) => {
+    const d = i + 1, at = i + 2, col = at % 7, x = x0 + col * cell + cell / 2, y = y0 + Math.floor(at / 7) * 165;   // 1 Dec 2026 is a Tuesday
+    const ring = d === 12 ? `<circle cx="${x}" cy="${y - 24}" r="66" fill="none" stroke="${red}" stroke-width="10"/>` : '';
+    return `${ring}<text x="${x}" y="${y}" font-size="72" text-anchor="middle" fill="${col === 0 || col === 6 ? red : ink}">${d}</text>`;
+  }).join('');
+  const heads = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((c, i) => `<text x="${x0 + i * cell + cell / 2}" y="${y0 - 130}" font-size="54" text-anchor="middle" fill="#8a847a">${c}</text>`).join('');
+  const stars = Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 733) % 1540 + 56}" cy="${(i * 379) % 430 + 80}" r="${1.5 + (i % 3)}" fill="#e9e4d6" opacity="${0.35 + (i % 5) / 8}"/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Georgia, serif">
+    <rect width="${W}" height="${H}" fill="#e8e1d2"/>
+    <rect x="50" y="50" width="${W - 100}" height="650" fill="#17202f"/>${stars}
+    <path d="M50 700 L50 560 L330 350 L470 470 L700 220 L930 440 L1050 360 L1270 530 L1400 450 L1603 600 L1603 700 Z" fill="#3a4761"/>
+    <path d="M620 310 L700 220 L785 301 L735 290 L700 330 L665 292 Z M280 388 L330 350 L375 389 L330 378 Z" fill="#e9e4d6"/>
+    <text x="${W / 2}" y="830" font-size="112" letter-spacing="10" text-anchor="middle" fill="${ink}">DECEMBER 2026</text>
+    ${heads}${days}</svg>`;
+  const turned = await sharp(Buffer.from(svg)).rotate(90).png().toBuffer();
+  const page = await sharp(turned).flip().resize(1948, 1653, { fit: 'fill' }).toBuffer();
+  texture.setImage(await sharp(Buffer.from(texture.getImage())).resize(2048, 2048).composite([{ input: page, left: 18, top: 2 }]).png().toBuffer()).setMimeType('image/png');
+  await save(doc, 'wall_calendar', await place(doc, 'wall_calendar', { size: ([w]) => Array(3).fill(0.32 / w) }));
+}
