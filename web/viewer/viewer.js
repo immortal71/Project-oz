@@ -80,7 +80,7 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
 }
 
 // load
-const FILES = { room: 'room.glb', desk: 'desk.glb', chair: 'chair.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', dresser: 'dresser.glb', bike: 'bike.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb' };
+const FILES = { room: 'room.glb', desk: 'desk.glb', chair: 'chair.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb', shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb' };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const jget = (u, fb) => fetch(u).then((r) => r.json()).catch(() => fb);
 const bar = document.getElementById('ld'); let done = 0; const total = Object.keys(FILES).length;
@@ -92,10 +92,18 @@ bar.style.opacity = 0;
 const L = layout.objects || {}; const roots = {};
 const place = (key, g, pos, rot = 0) => { if (!g) return; const r = new THREE.Group(); r.add(g.scene); r.position.copy(B(...pos)); r.rotation.y = rot * DEG; scene.add(r); roots[key] = r; };
 place('room', gl.room, [0, 0, 0]);
-for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['jar', 'jar', [-.5, 1.46, .75]], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['bookshelf', 'bookshelf', [1.38, 1.6, 0]], ['dresser', 'dresser', [1.8, .86, 0], 90], ['bike', 'bike', [1.58, -.72, 0], 90], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
-  const p = L[lk]?.pos || fb; let r = L[lk]?.rot_z_deg ?? (rot || 0); if (key === 'dresser') r = 90; place(key, gl[key], p, r);
+for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['jar', 'jar', [-.5, 1.46, .75]], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['bookshelf', 'bookshelf', [1.38, 1.6, 0]], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
+  const p = L[lk]?.pos || fb; const r = L[lk]?.rot_z_deg ?? (rot || 0); place(key, gl[key], p, r);
 }
 place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);
+// downloaded models (see CREDITS.md): real size, origin at bottom-centre
+place('wardrobe', gl.wardrobe, [1.525, .76, 0], -90);   // right wall where the dresser stood, clear of bookshelf and bike
+place('bike', gl.bike, [1.50, -.72, 0], 90);            // leaning on the right wall
+const shelfD = 0.227 / 2;                               // half the shelf depth, so its flanges touch the wall
+place('shelfA', gl.shelf, [-1.0, 1.6 - shelfD, 1.328]);
+if (gl.shelf) place('shelfB', { scene: gl.shelf.scene.clone() }, [1.8 - shelfD, -.6, 1.328], -90);
+place('booksA', gl.booksA, [-1.07, 1.515, 1.55]);
+place('booksB', gl.booksB, [1.715, -.60, 1.55], -90);
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
 const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
@@ -111,6 +119,7 @@ const dimOuter = (m) => { // one double-sided mesh holds both faces, so split th
 };
 scene.traverse((o) => {
   if (/^ph_/.test(o.name) || o.name === 'step_prop_arcade') o.visible = false; // arcade cabinet on the stairs removed
+  if (/^obj_room_shelf_(A|B|books)/.test(o.name)) o.visible = false;           // replaced by the new wall shelves and books
   if (!o.isMesh) return;
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
@@ -118,6 +127,8 @@ scene.traverse((o) => {
   for (const m of mats) { if (/^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
+// the chess poster hung behind the wardrobe: move it along the wall, between the wardrobe and the small shelf
+const poster = gl.room?.scene.getObjectByName('obj_room_poster_chess'); if (poster) poster.position.z += 0.92;
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
 // ---- avatar: generic clean face + fresh curly hair (the baked photo-fit head and ribbon hair are replaced)
@@ -199,9 +210,6 @@ if (gl.avatar) {
     hair.instanceMatrix.needsUpdate = true; headBone.add(hair); window.__hair = { N, pts: pts.length };
   }
 }
-const drawers = [1, 2, 3].map((i) => gl.dresser?.scene.getObjectByName(`obj_dresser_drawer_${i}`)).filter(Boolean).map((o) => ({ o, z0: o.position.z }));
-const wheels = ['obj_bike_wheel_front', 'obj_bike_wheel_rear', 'obj_bike_crank'].map((n) => gl.bike?.scene.getObjectByName(n)).filter(Boolean);
-
 // camera + controls: dollhouse start, free orbit, double-click an object to fly to it
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.25; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.62; controls.zoomToCursor = true;
@@ -257,8 +265,6 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   mixer?.update(dt);
-  drawers.forEach((d, i) => { d.o.position.z = d.z0 + Math.max(0, Math.sin(t * 0.5 + i * 2.1)) * 0.12; });
-  wheels.forEach((w) => { w.rotation.z -= dt * 2.2; });
   grade.uniforms.t.value = t;
   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
   controls.update(); composer.render();
