@@ -14,7 +14,8 @@ fs.mkdirSync(DATA, { recursive: true });
 
 const SKIP = new Set(['avatar_rest.glb']);
 const BIG = new Set(['avatar.glb', 'laptop.glb']); // 2048 textures (face, lid stickers + screen)
-const bin = path.join(WEB, 'node_modules/.bin/gltf-transform');
+// run the CLI's JS entry with node: the node_modules/.bin shim cannot be spawned directly on Windows
+const cli = path.join(WEB, 'node_modules/@gltf-transform/cli/bin/cli.js');
 
 let total = 0;
 const rows = [];
@@ -36,11 +37,12 @@ for (const dir of fs.readdirSync(OBJ).sort()) {
       '--join', 'false', '--flatten', 'false', '--instance', 'false',
       '--palette', 'false', '--simplify', 'false', '--prune', 'true'];
     try {
-      execFileSync(bin, args, { stdio: 'pipe' });
+      execFileSync(process.execPath, [cli, ...args], { stdio: 'pipe' });
     } catch (e) {
       console.warn(`optimize failed for ${f}, copying raw:`, String(e.stderr || e).slice(0, 300));
       fs.copyFileSync(src, dst);
     }
+    fs.writeFileSync(`${dst}.txt`, fs.readFileSync(dst).toString('base64')); // viewer/viewer.js loads this form
     const a = fs.statSync(src).size, b = fs.statSync(dst).size;
     total += b;
     sizes[f] = b;
