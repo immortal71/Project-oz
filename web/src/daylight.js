@@ -94,6 +94,11 @@ export function daylight({ scene, renderer, room, mobile = false }) {
       o.scale.set(0.52, 0.62, 1);
     }
   });
+  scene.traverse((o) => { // matte the laptop screen and its glass surround so daylight does not wash out the code
+    const m = o.isMesh && o.material;
+    if (!m || !/^M_laptop_(screen|bezel_glass)$/.test(m.name)) return;
+    m.roughnessMap = null; m.metalnessMap = null; m.roughness = 1; m.metalness = 0; m.envMapIntensity = 0; m.needsUpdate = true;
+  });
   if (!room) return;
 
   scene.updateMatrixWorld(true);

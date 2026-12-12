@@ -330,7 +330,7 @@ function flyPos(t, out) {
 const STOPS = [
   { key: 'opening', label: 'Opening', cam: [-0.86, -0.38, 1.7], tgt: [-0.72, 1.55, 1.02], fov: 44 },
   { key: 'lid', label: 'Stickers', cam: [-0.66, 1.58, 0.84], tgt: [-0.82, 1.22, 0.86], fov: 46, via: [[-0.05, 0.85, 1.3], [-0.2, 1.5, 1.15]] },
-  { key: 'screen', side: 'right', label: 'OpenOncology', cam: [-0.8, 0.98, 0.99], tgt: [-0.8, 1.36, 0.9], fov: 42, via: [[-0.45, 1.25, 1.35]] },
+  { key: 'screen', side: 'right', label: 'OpenOncology', cam: [-0.7, 0.92, 1.1], tgt: [-0.7, 1.36, 0.86], fov: 42, via: [[-0.45, 1.25, 1.35]] },
   { key: 'jar', side: 'right', label: 'Bioelectricity', cam: [-0.66, 1.2, 0.9], tgt: [-0.5, 1.46, 0.83], fov: 30 },
   { key: 'cube', label: 'Cube', cam: [-0.86, 1.14, 0.93], tgt: [-1.02, 1.42, 0.79], fov: 36 },
   { key: 'chess', label: 'Chess', cam: [-1.0, 0.82, 1.2], tgt: [-1.3, 1.21, 0.77], fov: 42 },
@@ -667,8 +667,10 @@ function frame() {
   camera.lookAt(camTgt);
   camera.updateProjectionMatrix();
 
-  // avatar
+  // avatar: first undo last frame's cursor offset (the mixer only rewrites bones whose keys change, so it would pile up)
+  for (const b of [neckBone, headBone]) if (b?.userData.clean) b.quaternion.copy(b.userData.clean);
   if (mixer) mixer.update(dt);
+  for (const b of [neckBone, headBone]) if (b) (b.userData.clean ||= new THREE.Quaternion()).copy(b.quaternion);
   const hw = clamp01(1 - state.t * 1.4);
   if (hw > 0 && !reduced) {
     const yaw = -THREE.MathUtils.clamp(state.hx, -1, 1) * 0.42 * hw;

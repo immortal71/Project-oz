@@ -84,13 +84,26 @@ kbd { font-family: var(--cond); font-size: 0.8em; border: 1px solid rgba(235,227
 .view-close { position: fixed; z-index: 25; top: 1.25rem; right: 1.5rem; font-family: var(--cond); font-size: 1rem; color: var(--paper); background: rgba(16,19,27,.6); border: 1px solid rgba(235,227,211,.3); padding: .4rem .8rem; cursor: pointer; }
 #fade { position: fixed; inset: 0; z-index: 22; background: #e9ecef; opacity: 0; pointer-events: none; }
 
-/* Daytime room: the walls are bright, so the text needs a firmer backing */
-body.day .opening::before { content: ''; position: absolute; inset: -5rem -7rem -4rem -9rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(12,14,20,.72), rgba(12,14,20,0)); }
-body.day .panel::before { background: radial-gradient(closest-side, rgba(12,14,20,.9) 40%, rgba(12,14,20,0)); }
-body.day #steps .step { background: rgba(16,19,27,.72); padding: .35rem .7rem .4rem; }
+/* Daytime room: solid light cards, sans-serif, nothing laid straight over the scene */
+body.day .opening, body.day .panel { font-family: var(--cond); color: #1d2027; text-shadow: none; background: rgba(251,249,245,.94); border: 0; border-radius: 10px; box-shadow: 0 10px 34px rgba(30,24,16,.18); padding: 1.1rem 1.35rem 1.2rem; }
+body.day .opening { left: 1.5rem; top: 1.5rem; bottom: auto; max-width: 22rem; }
+body.day .opening h1 { font-family: var(--cond); font-weight: 600; font-size: 1.7rem; margin: 0 0 .15rem; letter-spacing: 0; }
+body.day .opening #op-line { font-style: normal; font-weight: 400; font-size: 1rem; margin: 0 0 .7rem; color: #5a5f6a; }
+body.day .opening nav { gap: 1.1rem; }
+body.day .opening a, body.day .panel a { color: #1d2027; text-decoration-color: #b9772a; }
+body.day .scroll-cue { margin: .8rem 0 0; color: #8a8f99; }
+body.day .panel { width: min(26rem, calc(100vw - 3rem)); left: 1.5rem; bottom: 1.5rem; }
+body.day .panel.right { left: auto; right: 4.5rem; }
+body.day .panel::before { display: none; }
+body.day .panel h2 { font-family: var(--cond); font-weight: 600; font-size: 1.35rem; margin: 0 0 .35rem; }
+body.day .panel p { font-size: 1rem; line-height: 1.45; margin: 0 0 .45rem; color: #3b404a; }
+body.day .panel .hint { color: #9a5f17; }
+body.day #steps .step { font-family: var(--cond); color: #1d2027; text-shadow: none; background: rgba(251,249,245,.94); border: 0; border-radius: 8px; padding: .45rem .75rem .5rem; box-shadow: 0 6px 20px rgba(30,24,16,.16); }
+body.day #steps .step.soon { color: #6b707a; }
 body.day #progress { filter: drop-shadow(0 0 2px rgba(10,12,18,.95)) drop-shadow(0 0 6px rgba(10,12,18,.55)); }
 body.day #progress button { color: #d8d3c8; }
 body.day #progress button.on { color: var(--paper); }
+@media (max-width: 720px) { body.day .panel, body.day .panel.right { left: .75rem; right: 3rem; bottom: .75rem; width: auto; } }
 
 body.pointer, body.pointer * { cursor: pointer; }
 
