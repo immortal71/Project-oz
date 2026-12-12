@@ -13,6 +13,8 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 
 const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+const WIDEN = 0.7;                 // metres added to the room on the right so the furniture can breathe
+const RIGHT_WALL = 1.8 + WIDEN;
 const DEG = Math.PI / 180;
 const isMobile = matchMedia('(max-width: 720px), (pointer: coarse)').matches;
 const canvas = document.getElementById('gl');
@@ -92,18 +94,19 @@ bar.style.opacity = 0;
 const L = layout.objects || {}; const roots = {};
 const place = (key, g, pos, rot = 0) => { if (!g) return; const r = new THREE.Group(); r.add(g.scene); r.position.copy(B(...pos)); r.rotation.y = rot * DEG; scene.add(r); roots[key] = r; };
 place('room', gl.room, [0, 0, 0]);
-for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['jar', 'jar', [-.5, 1.46, .75]], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['bookshelf', 'bookshelf', [1.38, 1.6, 0]], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
+for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', 'chair', [-.86, .66, 0], 180], ['laptop', 'laptop', [-.8, 1.24, .75]], ['lamp', 'lamp', [-1.45, 1.5, .75], -30], ['cube', 'cube', [-1.02, 1.42, .75], 17], ['jar', 'jar', [-.5, 1.46, .75]], ['mug', 'mug', [-.48, 1.1, .75], 35], ['chess', 'chess', [-1.3, 1.21, .75], 8], ['whiteboard', 'whiteboard', [-1.8, .3, .9], 90], ['telescope', 'telescope', [.3, 1.1, 0], 90], ['envelope', 'envelope', [-1.2, 1.1, .75]]]) {
   const p = L[lk]?.pos || fb; const r = L[lk]?.rot_z_deg ?? (rot || 0); place(key, gl[key], p, r);
 }
 place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);
 // downloaded models (see CREDITS.md): real size, origin at bottom-centre
-place('wardrobe', gl.wardrobe, [1.525, .76, 0], -90);   // right wall where the dresser stood, clear of bookshelf and bike
-place('bike', gl.bike, [1.50, -.72, 0], 90);            // leaning on the right wall
+place('bookshelf', gl.bookshelf, [1.45, 1.6, 0]);                  // back wall, fully visible beside the window
+place('wardrobe', gl.wardrobe, [RIGHT_WALL - .275, .64, 0], -90);  // right wall, its own space
+place('bike', gl.bike, [RIGHT_WALL - .30, -.74, 0], 90);           // leaning on the right wall
 const shelfD = 0.227 / 2;                               // half the shelf depth, so its flanges touch the wall
 place('shelfA', gl.shelf, [-1.0, 1.6 - shelfD, 1.328]);
-if (gl.shelf) place('shelfB', { scene: gl.shelf.scene.clone() }, [1.8 - shelfD, -.6, 1.328], -90);
+if (gl.shelf) place('shelfB', { scene: gl.shelf.scene.clone() }, [RIGHT_WALL - shelfD, -.66, 1.328], -90);
 place('booksA', gl.booksA, [-1.07, 1.515, 1.55]);
-place('booksB', gl.booksB, [1.715, -.60, 1.55], -90);
+place('booksB', gl.booksB, [RIGHT_WALL - .085, -.66, 1.55], -90);
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
 const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
@@ -127,8 +130,29 @@ scene.traverse((o) => {
   for (const m of mats) { if (/^M_room_(wall_plaster|cutface)$/.test(m.name) && !m.userData.dimmed) { m.userData.dimmed = true; m.envMapIntensity = 0.35; dimOuter(m); }
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity ?? 1, .28); m.depthWrite = false; } if (m.map) m.map.anisotropy = 8; }
 });
+// widen the room: push every part of the shell right of x = 1.05 (right wall, floor edge, fixtures) outward.
+// The stairs and the window sit left of that line, so they do not move.
+if (gl.room) {
+  const room = gl.room.scene; scene.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  room.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.clone(), src = geo.attributes.position, out = new Float32Array(src.count * 3);
+    inv.copy(o.matrixWorld).invert();
+    for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i).applyMatrix4(o.matrixWorld); if (v.x > 1.05) v.x += WIDEN; v.applyMatrix4(inv).toArray(out, i * 3); }
+    geo.setAttribute('position', new THREE.BufferAttribute(out, 3)); geo.computeBoundingBox(); geo.computeBoundingSphere(); o.geometry = geo;
+  });
+}
 // the chess poster hung behind the wardrobe: move it along the wall, between the wardrobe and the small shelf
-const poster = gl.room?.scene.getObjectByName('obj_room_poster_chess'); if (poster) poster.position.z += 0.92;
+const poster = gl.room?.scene.getObjectByName('obj_room_poster_chess'); if (poster) poster.position.z += 0.96;
+// deeper, warmer-grey plaster so the walnut and lamp light stand out
+const tinted = new Set();
+gl.room?.scene.traverse((o) => { const m = o.material; if (m && /wall_plaster/.test(m.name) && !tinted.has(m)) { tinted.add(m); m.color.multiply(new THREE.Color().setRGB(0.36, 0.38, 0.43)); } });
+// soft practical light for the right half of the room, which the desk lamp never reaches
+const warm = (pos, power, range) => { const l = new THREE.PointLight(0xffb676, power, range, 2); l.position.copy(B(...pos)); scene.add(l); };
+warm([RIGHT_WALL - .24, -.66, 1.40], 0.35, 1.6);   // under the right-hand shelf, washing the bike
+warm([1.45, 1.22, 2.02], 0.55, 2.0);               // above the bookshelf
+warm([1.35, -.15, 2.35], 1.4, 3.6);                // ceiling fill for wardrobe and floor
 let mixer = null;
 if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
 // ---- avatar: generic clean face + fresh curly hair (the baked photo-fit head and ribbon hair are replaced)
@@ -213,7 +237,7 @@ if (gl.avatar) {
 // camera + controls: dollhouse start, free orbit, double-click an object to fly to it
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.25; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.62; controls.zoomToCursor = true;
-camera.position.copy(B(3.4, -4.6, 2.6)); controls.target.copy(B(-0.2, 0.1, 0.8)); controls.update();
+camera.position.copy(B(1.15, -4.9, 2.55)); controls.target.copy(B(0.2, 0.15, 0.75)); controls.update();
 let fly = null; const ease = (f) => (f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2);
 const flyTo = (target, pos) => { fly = { t: 0, a: controls.target.clone(), b: target, pa: camera.position.clone(), pb: pos }; };
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -229,7 +253,7 @@ canvas.addEventListener('dblclick', (e) => {
   if (key === 'avatar') dir = B(0.25, -1, 0.55).normalize(); // always look from behind: the face is not ready to be seen up close
   flyTo(key && key !== 'room' ? c : hit.point.clone(), (key && key !== 'room' ? c : hit.point).clone().add(dir.multiplyScalar(Math.max(0.5, size * 1.3))));
 });
-addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(-0.2, 0.1, 0.8), B(3.4, -4.6, 2.6)); });
+addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(0.2, 0.15, 0.75), B(1.15, -4.9, 2.55)); });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); gtao.setSize(innerWidth, innerHeight); });
 
 const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
