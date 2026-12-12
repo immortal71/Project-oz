@@ -105,6 +105,9 @@ body.day #progress button { color: #d8d3c8; }
 body.day #progress button.on { color: var(--paper); }
 @media (max-width: 720px) { body.day .panel, body.day .panel.right { left: .75rem; right: 3rem; bottom: .75rem; width: auto; } }
 
+/* 3D first: every text overlay is off until the narration is designed. Remove class="notext" from index.html to bring it back. */
+body.notext .opening, body.notext .panel, body.notext #steps, body.notext .tag, body.notext .toast { display: none !important; }
+
 body.pointer, body.pointer * { cursor: pointer; }
 
 @media (max-width: 720px) {
