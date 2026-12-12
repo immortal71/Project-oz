@@ -82,7 +82,7 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
 }
 
 // load
-const FILES = { room: 'room.glb', desk: 'desk.glb', chair: 'chair.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb', shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb' };
+const FILES = { room: 'room.glb', desk: 'desk.glb', chair: 'chair.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', jar: 'specimen_jar.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb', shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb', bag: 'school_bag.glb', calendar: 'wall_calendar.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'avatar.glb' };
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const jget = (u, fb) => fetch(u).then((r) => r.json()).catch(() => fb);
 const bar = document.getElementById('ld'); let done = 0; const total = Object.keys(FILES).length;
@@ -107,6 +107,8 @@ place('shelfA', gl.shelf, [-1.0, 1.6 - shelfD, 1.328]);
 if (gl.shelf) place('shelfB', { scene: gl.shelf.scene.clone() }, [RIGHT_WALL - shelfD, -.66, 1.328], -90);
 place('booksA', gl.booksA, [-1.07, 1.515, 1.55]);
 place('booksB', gl.booksB, [RIGHT_WALL - .085, -.66, 1.55], -90);
+place('bag', gl.bag, [.30, -1.02, 0], 90);              // by the foot of the bed
+place('calendar', gl.calendar, [-1.79, 1.27, 1.12], 90);  // left wall, above the socket
 const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
 
 const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
@@ -122,7 +124,7 @@ const dimOuter = (m) => { // one double-sided mesh holds both faces, so split th
 };
 scene.traverse((o) => {
   if (/^ph_/.test(o.name) || o.name === 'step_prop_arcade') o.visible = false; // arcade cabinet on the stairs removed
-  if (/^obj_room_shelf_(A|B|books)/.test(o.name)) o.visible = false;           // replaced by the new wall shelves and books
+  if (/^obj_room_(shelf_(A|B|books)|backpack|calendar)/.test(o.name)) o.visible = false; // replaced by the new models
   if (!o.isMesh) return;
   const mats = Array.isArray(o.material) ? o.material : [o.material];
   const see = mats.some((m) => m.transparent || m.transmission > 0 || /glass|water|lens|wing/i.test(m.name + o.name));
