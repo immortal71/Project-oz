@@ -26,6 +26,12 @@
 - **Calendar Wall - 3MB** by Mehdi Shahsavan. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/calendar-wall-3mb-03df12d6917a406da7a2b3ee333faba6>.
   Modified: rescaled, page replaced with a December 2026 design.
+- **Bed** by rickmaolly. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/bed-b8c16d4b69f64335b46379b119b102b4>.
+  Modified: narrowed, simplified, turned, tint cooled.
+- **Old Wooden Chair** by MaX3Dd. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/old-wooden-chair-f7648b43d29944799e31970ea977d38b>.
+  Modified: rescaled.
 
 ## Other required credits
 

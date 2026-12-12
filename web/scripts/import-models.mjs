@@ -139,3 +139,18 @@ for (const [out, from, to] of [['shelf_books_a', 0.0, 0.50], ['shelf_books_b', 0
   texture.setImage(await sharp(Buffer.from(texture.getImage())).resize(2048, 2048).composite([{ input: page, left: 18, top: 2 }]).png().toBuffer()).setMimeType('image/png');
   await save(doc, 'wall_calendar', await place(doc, 'wall_calendar', { size: ([w]) => Array(3).fill(0.32 / w) }));
 }
+
+// ---- bed: 1.95 long x 1.05 wide, headboard toward the left wall; source mesh is far denser than needed
+{
+  const doc = await load('bed');
+  for (const m of doc.getRoot().listMaterials()) m.setBaseColorFactor([0.82, 0.85, 0.95, 1]);   // cool the olive duvet slightly
+  await MeshoptSimplifier.ready;
+  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.2, error: 0.002 }));
+  await save(doc, 'platform_bed', await place(doc, 'platform_bed', { turn: quatY(-90), size: ([w, , z]) => [1.95 / w, 1.95 / w, 1.05 / z] }));
+}
+
+// ---- desk chair: 0.98 m tall (seat at about 0.46), walnut with a black seat
+{
+  const doc = await load('chair');
+  await save(doc, 'walnut_chair', await place(doc, 'walnut_chair', { size: ([, h]) => Array(3).fill(0.98 / h) }));
+}
