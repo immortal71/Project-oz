@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Aashish Kharel</title>
   <meta name="description" content="Aashish Kharel. Open-source precision oncology, Kathmandu." />
+  <link rel="stylesheet" href="/src/style.css" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='5' fill='%23E0A458'/%3E%3C/svg%3E" />
 </head>
 <body class="notext">
   <canvas id="gl" aria-hidden="true"></canvas>
 
-  <div id="loader" role="status" aria-live="polite">
-    <p class="loader-line">Aashish Kharel</p>
-    <div class="loader-bar"><span></span></div>
-    <p class="loader-num">Loading <span id="loader-pct">0</span>%</p>
-  </div>
+  <!-- Hero: the room is the first screen. The 3D code is a separate chunk, fetched after first paint (see the script at the end). -->
+  <section id="hero" class="hero" aria-label="Aashish Kharel, 3D room">
+    <div id="loader" role="status" aria-live="polite">
+      <p class="loader-line">Aashish Kharel</p>
+      <div class="loader-bar" role="progressbar" aria-label="Loading the room" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      <p class="loader-num"><span id="loader-label">Loading</span> <span id="loader-pct">0</span>%</p>
+    </div>
+  </section>
 
   <header id="opening" class="opening">
     <h1 id="op-title"></h1>
@@ -39,11 +43,30 @@
     <strong></strong><span></span><button type="button" aria-label="Close">Close</button>
   </div>
 
+  <!-- Placeholder info box for clicked objects. The game-UI box can replace it: see duet/site-integration/README.md -->
+  <aside id="infobox" class="infobox" hidden role="dialog" aria-labelledby="infobox-title">
+    <h2 id="infobox-title"></h2>
+    <div id="infobox-body"></div>
+    <nav id="infobox-links"></nav>
+    <button type="button" class="infobox-close" aria-label="Close">Close <kbd>Esc</kbd></button>
+  </aside>
+
   <div id="views"></div>
   <button id="view-close" class="view-close" type="button" hidden>Back to the room <kbd>Esc</kbd></button>
   <div id="fade"></div>
 
   <main id="scroll" aria-hidden="true"></main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module">
+    // Lazy-load the room: paint the hero and its loading bar first, then fetch the 3D chunk when the browser is idle.
+    const label = document.getElementById('loader-label');
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) {
+      document.querySelector('.loader-num').textContent = 'This browser cannot show the 3D room (WebGL 2 is off).';
+    } else {
+      const go = () => import('/src/main.js').catch((e) => { console.error(e); label.textContent = 'The room failed to load. Reload to try again.'; });
+      const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 500 }) : setTimeout(go, 120));
+      if (document.readyState === 'complete') idle(); else addEventListener('load', idle, { once: true });
+    }
+  </script>
 </body>
 </html>

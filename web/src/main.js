@@ -3,7 +3,7 @@ import '@fontsource/literata/300-italic.css';
 import '@fontsource/literata/400.css';
 import '@fontsource/barlow-semi-condensed/400.css';
 import '@fontsource/barlow-semi-condensed/600.css';
-import './style.css';
+// style.css is linked from index.html so the hero and loader are styled before this chunk arrives
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -149,11 +149,12 @@ async function loadAll() {
   const weight = (f) => sizes[f] || 5e5;
   const totalW = Object.values(FILES).reduce((a, f) => a + weight(f), 0);
   const prog = {};
-  const pctEl = $('#loader-pct'), bar = $('.loader-bar span');
+  const pctEl = $('#loader-pct'), bar = $('.loader-bar span'), barWrap = $('.loader-bar');
+  $('#loader-label').textContent = 'Loading the room';
   const report = () => {
     const done = Object.entries(prog).reduce((a, [f, v]) => a + v * weight(f), 0);
     const p = Math.round((done / totalW) * 100);
-    pctEl.textContent = p; bar.style.width = `${p}%`;
+    pctEl.textContent = p; bar.style.width = `${p}%`; barWrap?.setAttribute('aria-valuenow', p);
   };
   const entries = await Promise.all(Object.entries(FILES).map(([key, f]) =>
     loader.loadAsync(modelUrls[f] || `${BASE}models/${f}`, (e) => { if (e.total) { prog[f] = e.loaded / e.total; report(); } })
@@ -202,6 +203,47 @@ const chess = {};
 let openWardrobe = () => {};
 let ownBook = null, ownBookBase = 0, sashL = null, sashR = null, sashLBase = 0, sashRBase = 0;
 const clickTargets = { telescope: null, window: [] };
+
+// ---------------------------------------------------------------- clickable objects -> info box
+// room object -> STOPS_TEXT section (all copy comes from content.js / CONTENT.md)
+const INFO = {
+  laptop: 'screen', notebook: 'jar', cube: 'cube', chess: 'chess', whiteboard: 'whiteboard',
+  bookshelf: 'bookshelf', booksA: 'bookshelf', booksB: 'bookshelf', wardrobe: 'wardrobe', bike: 'bike', telescope: 'telescope',
+};
+const infoTargets = []; // { key, root, box } filled in assemble()
+const infoEl = $('#infobox');
+// The placeholder box. Swap it with window.__room.setInfoBox({ open(detail), close() }), or listen for the
+// cancelable 'room:select' event on window and call preventDefault() to draw your own.
+const placeholderBox = {
+  open({ title, body, links }) {
+    $('#infobox-title').textContent = title;
+    $('#infobox-body').replaceChildren(...body.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+    $('#infobox-links').replaceChildren(...links.map((l) => Object.assign(document.createElement('a'), { href: l.href, textContent: l.label, target: '_blank', rel: 'noopener' })));
+    clearTimeout(infoEl._hide);
+    infoEl.hidden = false;
+    requestAnimationFrame(() => infoEl.classList.add('show'));
+  },
+  close() {
+    infoEl.classList.remove('show');
+    infoEl._hide = setTimeout(() => { infoEl.hidden = true; }, reduced ? 0 : 230);
+  },
+};
+let infoBox = placeholderBox, infoOpen = null;
+function selectObject(key) {
+  const section = INFO[key], c = STOPS_TEXT[section];
+  if (!c) return;
+  const detail = { key, section, title: c.title, body: c.body || [], links: c.links || [] };
+  infoOpen = { key, t: state.t };
+  if (!window.dispatchEvent(new CustomEvent('room:select', { detail, cancelable: true }))) return; // a listener drew it
+  infoBox.open(detail);
+}
+function closeInfo() {
+  if (!infoOpen) return;
+  infoOpen = null;
+  window.dispatchEvent(new CustomEvent('room:deselect'));
+  infoBox.close();
+}
+infoEl.querySelector('.infobox-close').addEventListener('click', closeInfo);
 
 function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
   const L = layout?.objects || {};
@@ -297,6 +339,10 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
   clickTargets.window = [sashL, sashR, gltfs.room?.scene.getObjectByName('obj_room_window_frame'), backdrop].filter(Boolean);
   clickTargets.telescope = roots.telescope || null;
   clickTargets.chess = roots.chess || null;
+  for (const key of Object.keys(INFO)) {
+    if (!roots[key] || key === 'chess' || key === 'telescope') continue; // those two keep their own click actions
+    infoTargets.push({ key, root: roots[key], box: new THREE.Box3().setFromObject(roots[key]) });
+  }
 }
 
 // ---------------------------------------------------------------- the fly (easter egg)
@@ -532,18 +578,32 @@ function pick() {
   if (stopNear('chess', 0.4) && clickTargets.chess) cands.push(clickTargets.chess);
   if (stopNear('telescope', 0.45)) { if (clickTargets.telescope) cands.push(clickTargets.telescope); cands.push(...clickTargets.window); }
   const hits = raycaster.intersectObjects(cands, true);
-  if (!hits.length) return null;
+  if (!hits.length) return pickInfo();
   const o = hits[0].object;
   if (o === fly.userData.hit) return { kind: 'fly' };
   if (o.userData.sticker) return { kind: 'sticker', key: o.userData.sticker };
   let p = o; while (p) { if (p === clickTargets.telescope) return { kind: 'telescope' }; if (p === clickTargets.chess) return { kind: 'chess' }; if (clickTargets.window.includes(p)) return { kind: 'window' }; p = p.parent; }
-  return null;
+  return pickInfo();
+}
+// cheap box test first, exact triangles only for the few objects the ray passes near
+const infoHits = [];
+function pickInfo() {
+  let best = null;
+  for (const it of infoTargets) {
+    if (!raycaster.ray.intersectsBox(it.box)) continue;
+    infoHits.length = 0;
+    raycaster.intersectObject(it.root, true, infoHits);
+    const h = infoHits.find((x) => x.object.visible);
+    if (h && (!best || h.distance < best.d)) best = { d: h.distance, key: it.key };
+  }
+  return best ? { kind: 'info', key: best.key } : null;
 }
 let hover = null;
 window.addEventListener('click', (e) => {
-  if (state.view || e.target.closest('a,button,#toast')) return;
+  if (state.view || e.target.closest('a,button,#toast,#infobox')) return;
   const h = pick();
-  if (!h) return;
+  if (!h) { closeInfo(); return; }
+  if (h.kind === 'info') { if (infoOpen?.key === h.key) closeInfo(); else selectObject(h.key); return; }
   if (h.kind === 'fly') showToast(FLY.title, FLY.text);
   else if (h.kind === 'telescope') openView('stars');
   else if (h.kind === 'window') openView('city');
@@ -551,7 +611,7 @@ window.addEventListener('click', (e) => {
   else if (h.kind === 'sticker') state.stickerPinned = h.key;
 });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (state.view) closeView(); else toast.hidden = true; return; }
+  if (e.key === 'Escape') { if (state.view) closeView(); else if (infoOpen) closeInfo(); else toast.hidden = true; return; }
   if (state.view) return;
   const cur = st ? Math.round(st.progress * (N - 1)) : Math.round(state.t);
   if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); scrollToStop(cur + 1); }
@@ -633,6 +693,20 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
+// ---------------------------------------------------------------- frame budget
+// Holds ~60 fps on weaker GPUs: if a second of frames averages over 18 ms, drop the pixel ratio a step (to 1);
+// after 3 calm seconds under 13 ms, step it back up. The scene itself is never simplified.
+const perf = { acc: 0, n: 0, calm: 0, warm: 0, max: Math.min(window.devicePixelRatio, isMobile ? 1.5 : 1.75) };
+perf.dpr = perf.max;
+function adaptQuality(dt) {
+  if ((perf.warm += dt) < 2) return; // ignore shader warm-up
+  perf.acc += dt; perf.n++;
+  if (perf.acc < 1) return;
+  const ms = (perf.acc / perf.n) * 1000; perf.acc = 0; perf.n = 0; perf.ms = ms;
+  if (ms > 18 && perf.dpr > 1) { perf.dpr = Math.max(1, perf.dpr - 0.25); renderer.setPixelRatio(perf.dpr); perf.calm = 0; }
+  else if (ms < 13 && perf.dpr < perf.max && ++perf.calm >= 3) { perf.dpr = Math.min(perf.max, perf.dpr + 0.25); renderer.setPixelRatio(perf.dpr); perf.calm = 0; }
+}
+
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 const proj = new THREE.Vector3();
@@ -644,12 +718,15 @@ function frame() {
   const time = clock.elapsedTime;
 
   if (state.view) { state.view.update(dt); requestAnimationFrame(frame); return; }
+  adaptQuality(dt);
 
   // scroll state
   state.tPrev = state.t;
   state.t = proxy.t;
   const v = Math.abs(state.t - state.tPrev) / Math.max(dt, 1e-3);
   state.vel += (v - state.vel) * Math.min(1, dt * 4);
+
+  if (infoOpen && Math.abs(state.t - infoOpen.t) > 0.6) closeInfo(); // scrolled on to another stop
 
   // camera
   cameraAt(state.t);
@@ -754,6 +831,11 @@ function frame() {
   cameraAt(0); camera.position.copy(camPos); camera.lookAt(camTgt);
   renderer.compile(scene, camera);
   $('#loader').classList.add('done');
-  window.__room = { playChess, jump: (t) => { proxy.t = t; }, scene, camera, state, STOPS, scrollToStop, openView, closeView, renderer }; // for tests
+  window.__room = {
+    playChess, jump: (t) => { proxy.t = t; }, scene, camera, state, STOPS, scrollToStop, openView, closeView, renderer, perf, // for tests
+    select: selectObject, closeInfo, objects: Object.keys(INFO),
+    setInfoBox: (box) => { infoBox.close(); infoBox = box || placeholderBox; }, // hook for the game-UI info box
+  };
+  window.dispatchEvent(new CustomEvent('room:ready'));
   requestAnimationFrame(frame);
 })();
