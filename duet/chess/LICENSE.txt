@@ -1,0 +1,11 @@
+Desk chess position (duet/chess)
+
+Author: Aashish Kharel (GitHub immortal71)
+position.json, make_position.py, README.md: own work, under the same terms as the rest of this repository's original work.
+
+Game score: Garry Kasparov vs Veselin Topalov, Hoogovens, Wijk aan Zee 1999, round 4.
+The moves of a chess game are facts and are not covered by copyright. Move list checked against
+https://en.wikipedia.org/wiki/Kasparov%27s_Immortal
+
+Tool used to build and verify (not included here): python-chess, https://github.com/niklasf/python-chess, GPL-3.0.
+No 3D models, images or fonts are part of this folder.
