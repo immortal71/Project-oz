@@ -1,0 +1,29 @@
+Fonts referenced in this folder
+===============================
+
+No font files are stored here. specimen.html and the import lines in fonts.md
+load them from Google Fonts. preview.png was rendered from the same files.
+All of them are under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org/open-font-license-official-text/
+
+The OFL allows free use, embedding and self-hosting on websites, including
+commercial use. If the fonts are self-hosted, ship the OFL text with them and do
+not sell the font files on their own.
+
+Option 1
+- Archivo         Omnibus-Type                      https://fonts.google.com/specimen/Archivo          OFL 1.1
+- Geist           Vercel                            https://fonts.google.com/specimen/Geist            OFL 1.1
+- Geist Mono      Vercel                            https://fonts.google.com/specimen/Geist+Mono       OFL 1.1
+
+Option 2
+- Saira Condensed Omnibus-Type                      https://fonts.google.com/specimen/Saira+Condensed  OFL 1.1
+- Hanken Grotesk  Hanken Design Co.                 https://fonts.google.com/specimen/Hanken+Grotesk   OFL 1.1
+- Martian Mono    Evil Martians                     https://fonts.google.com/specimen/Martian+Mono     OFL 1.1
+
+Option 3
+- Barlow Condensed Jeremy Tribby                    https://fonts.google.com/specimen/Barlow+Condensed OFL 1.1
+- Literata        TypeTogether                      https://fonts.google.com/specimen/Literata         OFL 1.1
+- IBM Plex Mono   IBM (Mike Abbink, Bold Monday)    https://fonts.google.com/specimen/IBM+Plex+Mono    OFL 1.1
+
+specimen.html, make_preview.py, preview.png, fonts.md: Aashish Kharel (immortal71).
+Sample text in the specimen comes from CONTENT.md.
