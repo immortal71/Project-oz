@@ -1,0 +1,25 @@
+Handwritten note textures (duet/notes)
+
+Author: Aashish Kharel (GitHub: immortal71)
+Source: this repository, folder duet/notes, made with generate_notes.py
+Licence: same terms as the rest of this repository, as set by the owner.
+
+Every file in this folder is original work made for this project:
+  notes_a_bigo_cheatsheet.png
+  notes_b_training_plan_pencil.png
+  notes_c_sticky_notes.png
+  notes_d_room_sketch_graph_paper.png
+  paper_grain_normal.png
+  preview.png
+  generate_notes.py
+No photos, scans or third-party textures were used. Paper grain, rulings,
+grid, tear and ink strokes are all generated procedurally by the script.
+
+Third-party material: the letter shapes come from these fonts, rendered into
+the images. All are under the SIL Open Font License 1.1, which allows this use
+(including on a public website) with no credit required in the image.
+  Caveat             by Impallari Type          https://github.com/google/fonts/tree/main/ofl/caveat
+  Kalam              by Indian Type Foundry     https://github.com/google/fonts/tree/main/ofl/kalam
+  Shadows Into Light by Kimberly Geswein        https://github.com/google/fonts/tree/main/ofl/shadowsintolight
+  SIL OFL 1.1 text:  https://openfontlicense.org/open-font-license-official-text/
+The font files are not redistributed here.
