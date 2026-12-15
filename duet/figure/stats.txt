@@ -1,0 +1,6 @@
+triangles 31116
+bones 80
+lowest_z -0.0074
+L wrist [0.125, -0.401, 0.838] middle_tip [0.123, -0.555, 0.785]
+R wrist [-0.125, -0.406, 0.842] middle_tip [-0.125, -0.555, 0.785]
+hip_joints_z 0.55
