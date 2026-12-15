@@ -1,0 +1,35 @@
+Lighting reference board: licences and sources
+
+1. The notes in this folder (refs.md, README.md and this file) are the owner's
+   own work and are under the same terms as the rest of this repository, as set
+   by the owner.
+
+2. No images are stored in this folder. Every image is only linked, and stays
+   with its owner:
+
+   Real photos, all on Unsplash (https://unsplash.com):
+   - Refs 1 to 10 and 12 are free to use under the Unsplash License
+     (https://unsplash.com/license). Authors:
+       1  Matthieu Lemarchal  https://unsplash.com/photos/a-bed-with-a-yellow-comforter-and-a-window-DoTKoAC5hqg
+       2  Annie Spratt        https://unsplash.com/photos/a-window-with-a-lamp-and-a-table-with-objects-on-it-2aeqJ5sLO-0
+       3  Josh Applegate      https://unsplash.com/photos/a-dimly-lit-room-with-a-bed-and-a-window-s1-kUQN1RCU
+       4  Allen Y             https://unsplash.com/photos/an-unmade-bed-in-a-dark-quiet-bedroom-Mb1cVr467w4
+       5  Alexander Possingham https://unsplash.com/photos/photo-of-bed-near-task-lamp-nb04de6m0rM
+       6  Alexander Voronov   https://unsplash.com/photos/a-lamp-that-is-on-in-a-dark-room-iI4NxWQNWzo
+       7  Josh Sorenson       https://unsplash.com/photos/a-desk-with-a-lamp-and-pictures-on-the-wall-G7Ta6kIv6qU
+       8  Ruben Aster         https://unsplash.com/photos/lamp-on-table-with-ocean-view-at-sunset-QStrN6Pr4wM
+       9  Becca Schultz       https://unsplash.com/photos/sunlight-inside-bed-l6BenhrIc2w
+       10 Clay Banks          https://unsplash.com/photos/a-bedroom-with-a-bed-dresser-and-a-window-r8i3RwrVcRk
+       12 Matus Gocman        https://unsplash.com/photos/a-modern-desk-setup-with-computer-and-gaming-console-xOrvkr1xWS8
+   - Ref 11 (Clay Banks,
+     https://unsplash.com/photos/a-bed-sitting-in-a-bedroom-next-to-a-window-jFgna8YHJpM)
+     is Unsplash+, under a paid licence. It is linked as a reference only and
+     must not be downloaded into or used in the project without that licence.
+
+   Game screenshots:
+   - G1 to G3: The Last of Us Part II, (c) Sony Interactive Entertainment /
+     Naughty Dog. Photo Mode images by John Sweeney (Naughty Dog), published in
+     https://blog.playstation.com/2020/10/27/naughty-dogs-guide-to-the-last-of-us-part-iis-photo-mode/
+   - G4 and G5: Grand Theft Auto VI, (c) Rockstar Games / Take-Two Interactive,
+     from the official gallery https://www.rockstargames.com/VI/media/screenshots
+   These are linked for reference only and are not redistributed here.
