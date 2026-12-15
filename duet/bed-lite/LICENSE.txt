@@ -1,0 +1,21 @@
+Bed, web version (duet/bed-lite) licence
+
+Every asset in this folder is derived from duet/bed, which is original work made for this
+project. No downloaded models, scans or photo textures were used.
+
+Asset: bed.glb (compressed copy of duet/bed/bed.glb, its embedded textures re-encoded as WebP)
+Author: Aashish Kharel (immortal71)
+Source: https://github.com/immortal71/Project-oz/tree/duet/bed-lite/duet/bed-lite
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+Credit: not required
+
+Asset: compare_room.png, compare_detail.png, compare_fabric.png (renders of the bed)
+Author: Aashish Kharel (immortal71)
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+
+Asset: src/compress.mjs, src/decode.mjs, src/render_compare.py
+Author: Aashish Kharel (immortal71)
+Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+
+Tools (not shipped): glTF Transform (MIT), meshoptimizer (MIT), sharp (Apache 2.0),
+Blender 5 bpy (GPL, output is not covered by the GPL), Pillow (MIT-CMU).
