@@ -1,0 +1,24 @@
+Laptop screen texture: licences for every asset in this folder
+
+screen.png, screen.html, screen.css, build_screen.py, src/scene/room.ts
+  Author: Aashish Kharel (GitHub immortal71)
+  Source: https://github.com/immortal71/Project-oz (branch duet/laptop-screen)
+  Licence: original work made for this site, no third-party content; same
+  terms as the owner's other original work in Project-oz. Fine to use on the
+  public website.
+  The editor layout is an original drawing in HTML/CSS. No logos, icons or
+  artwork were copied from any editor product; the icons are simple line
+  shapes drawn in build_screen.py.
+
+fonts/jetbrains-mono-latin-400-normal.woff, fonts/jetbrains-mono-latin-700-normal.woff
+  Author: The JetBrains Mono Project Authors
+  Source: https://github.com/JetBrains/JetBrainsMono (files via @fontsource/jetbrains-mono on npm)
+  Licence: SIL Open Font License 1.1, full text in fonts/OFL-JetBrainsMono.txt
+
+fonts/Inter-Regular.otf, fonts/Inter-Medium.otf, fonts/Inter-SemiBold.otf
+  Author: The Inter Project Authors
+  Source: https://github.com/rsms/inter
+  Licence: SIL Open Font License 1.1, full text in fonts/OFL-Inter.txt
+
+The fonts are used only to render the image. The PNG itself carries no font
+licence restriction.
