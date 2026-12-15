@@ -1,0 +1,14 @@
+Object-to-section map (duet/sections)
+
+Author: Aashish Kharel (GitHub: immortal71)
+Source: this repository, folder duet/sections
+Licence: same terms as the rest of this repository, as set by the owner.
+
+Files:
+  sections.md
+  sections.json
+  README.md
+  LICENSE.txt
+
+All text is original work written for this project. No third-party assets,
+images, fonts or code are included in this folder.
