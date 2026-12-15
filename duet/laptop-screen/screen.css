@@ -1,0 +1,165 @@
+/* Laptop screen texture: a warm dark code editor at 2048 x 1280.
+   Rendered by build_screen.py (WeasyPrint). Every region is absolutely placed
+   so the layout is identical in any HTML renderer. */
+
+@font-face { font-family: "JB Mono"; src: url("fonts/jetbrains-mono-latin-400-normal.woff"); font-weight: 400; }
+@font-face { font-family: "JB Mono"; src: url("fonts/jetbrains-mono-latin-700-normal.woff"); font-weight: 700; }
+@font-face { font-family: "UI"; src: url("fonts/Inter-Regular.otf"); font-weight: 400; }
+@font-face { font-family: "UI"; src: url("fonts/Inter-Medium.otf"); font-weight: 500; }
+@font-face { font-family: "UI"; src: url("fonts/Inter-SemiBold.otf"); font-weight: 600; }
+
+@page { size: 2048px 1280px; margin: 0; }
+
+:root {
+  --bg-editor: #1f1d1a;   /* warm charcoal, not pure black */
+  --bg-side:   #1a1916;
+  --bg-chrome: #161512;
+  --line:      #2c2a26;
+  --text:      #d6d1c8;
+  --muted:     #8b8680;
+  --accent:    #4f86b0;   /* muted navy-blue focus colour */
+  --mod:       #d9b36c;   /* git "modified" amber */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 2048px; height: 1280px; background: var(--bg-editor); }
+body { font-family: "UI", "Inter", sans-serif; color: var(--text); font-size: 17px; }
+.win { position: relative; width: 2048px; height: 1280px; overflow: hidden; background: var(--bg-editor); }
+img.ic, img.chev { vertical-align: middle; }
+
+/* ---------------------------------------------------------------- title bar */
+.titlebar { position: absolute; top: 0; left: 0; width: 2048px; height: 46px; background: var(--bg-chrome);
+  border-bottom: 1px solid var(--line); }
+.menu { position: absolute; left: 22px; top: 12px; font-size: 17px; color: #bdb8b0; }
+.menu span { margin-right: 22px; }
+.navarrows { position: absolute; left: 684px; top: 12px; }
+.navarrows img { margin-right: 10px; }
+.cmdcenter { position: absolute; left: 740px; top: 8px; width: 560px; height: 30px; border: 1px solid #34312c;
+  border-radius: 7px; background: #1f1d1a; text-align: center; font-size: 16px; color: #a9a49c; padding-top: 4px; }
+.cmdcenter img { margin-right: 8px; margin-top: -3px; }
+.winctl { position: absolute; right: 0; top: 0; height: 46px; font-size: 20px; color: #a9a49c; }
+.wc { display: inline-block; width: 64px; text-align: center; padding-top: 9px; }
+
+/* ---------------------------------------------------------------- activity bar */
+.activity { position: absolute; top: 46px; left: 0; width: 68px; bottom: 36px; background: var(--bg-chrome);
+  border-right: 1px solid var(--line); }
+.act-ic { position: relative; height: 68px; padding: 17px 0 0 17px; }
+.act-ic.on { border-left: 3px solid #d6d1c8; padding-left: 14px; }
+.badge { position: absolute; left: 36px; top: 38px; min-width: 20px; height: 20px; border-radius: 10px;
+  background: var(--accent); color: #f4f1ec; font-size: 12px; font-weight: 600; text-align: center; padding-top: 2px; }
+.act-bottom { position: absolute; bottom: 8px; left: 0; width: 68px; }
+
+/* ---------------------------------------------------------------- explorer */
+.sidebar { position: absolute; top: 46px; left: 68px; width: 420px; bottom: 36px; background: var(--bg-side);
+  border-right: 1px solid var(--line); }
+.sb-head { height: 46px; padding: 14px 0 0 26px; font-size: 14px; letter-spacing: 0.6px; color: #a9a49c; }
+.sb-dots { position: absolute; right: 18px; top: 12px; }
+.sb-sec { height: 34px; padding: 6px 0 0 8px; font-size: 14px; letter-spacing: 0.3px; color: #d6d1c8; }
+.sb-sec b { font-weight: 600; margin-left: 4px; }
+.tree { position: relative; }
+.row { position: relative; height: 31px; padding-top: 5px; font-size: 16.5px; color: #cfcac2; white-space: nowrap; }
+.row .chev { margin-right: 4px; margin-top: -3px; }
+.chev-sp { display: inline-block; width: 24px; }
+.row .nm { vertical-align: middle; }
+.row.sel { background: #2b3540; outline: 1px solid #3f6a8c; }
+.row.mod .nm { color: var(--mod); }
+.row.ign .nm { color: #77736c; }
+.row .deco { position: absolute; right: 24px; top: 6px; font-size: 14px; font-weight: 600; color: var(--mod); }
+.row .deco.dot { font-size: 10px; top: 9px; opacity: 0.8; }
+.guide { position: absolute; top: 0; height: 31px; width: 1px; background: #34312c; }
+.sb-fold { position: absolute; bottom: 0; left: 0; width: 419px; border-top: 1px solid var(--line); }
+.sb-fold .sb-sec { border-bottom: 1px solid var(--line); }
+
+/* file badges, shared by explorer, tabs and breadcrumbs */
+.fi { display: inline-block; width: 24px; margin-right: 7px; font-family: "JB Mono"; font-size: 11px;
+  font-weight: 700; text-align: center; vertical-align: middle; color: #a9a49c; }
+.fi.ts { color: #4f9fd8; }
+.fi.glb { color: #b88ee0; font-size: 12px; }
+.fi.css { color: #5aa6e8; font-size: 15px; }
+.fi.json { color: #d9c46c; }
+.fi.html { color: #e3814f; }
+.fi.md { color: #6fa6d6; }
+.fi.git { color: #e06c4f; font-size: 12px; }
+
+/* ---------------------------------------------------------------- tabs + breadcrumbs */
+.tabs { position: absolute; top: 46px; left: 488px; right: 0; height: 50px; background: var(--bg-side);
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tab { display: inline-block; height: 50px; padding: 14px 18px 0 16px; border-right: 1px solid var(--line);
+  font-size: 16.5px; color: #8f8a83; vertical-align: top; }
+.tab.act { background: var(--bg-editor); color: #ece8e1; border-top: 2px solid var(--accent); padding-top: 12px;
+  height: 51px; }
+.tab .tn.mod { color: var(--mod); }
+.tab.act .tn.mod { color: #e8c98a; }
+.tab .tx { margin-left: 12px; margin-top: -3px; }
+.tdot { margin-left: 14px; font-size: 11px; color: #a9a49c; vertical-align: middle; }
+.tab-tools { position: absolute; right: 14px; top: 14px; }
+.tab-tools img { margin-left: 14px; }
+.crumbs { position: absolute; top: 96px; left: 488px; right: 0; height: 34px; padding: 6px 0 0 22px;
+  background: var(--bg-editor); font-size: 15.5px; color: #a29d95; white-space: nowrap; }
+.crumbs i { font-style: normal; margin: 0 9px; color: #6f6b65; }
+.crumbs .fi { width: 20px; margin-right: 4px; }
+.crumbs .cf { color: #c19ae0; margin-right: 6px; font-family: "JB Mono"; }
+
+/* ---------------------------------------------------------------- editor */
+.editor { position: absolute; top: 130px; left: 488px; right: 0; height: 824px; background: var(--bg-editor);
+  overflow: hidden; font-family: "JB Mono", "DejaVu Sans Mono", monospace; font-size: 18px;
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+.gutter { position: absolute; top: 0; left: 0; width: 86px; }
+.num { position: relative; height: 27px; line-height: 27px; padding-right: 16px; text-align: right; color: #625e58; }
+.num.cur { color: #cfcac2; }
+.num.gitmod:after { content: ""; position: absolute; right: 2px; top: 0; width: 4px; height: 27px; background: #4f86b0; }
+.code { position: absolute; top: 0; left: 104px; right: 140px; }
+.ln { position: relative; height: 27px; line-height: 27px; white-space: pre; color: #d4d0c8; }
+.ln.cur { background: #282622; outline: 1px solid #2f2c28; margin-left: -18px; padding-left: 18px; }
+.ln.cur .ig { margin-left: 18px; }
+.ig { position: absolute; top: 0; width: 1px; height: 27px; background: #34312c; }
+.caret { position: absolute; top: 3px; width: 2px; height: 21px; background: #e8e3da; }
+.minimap { position: absolute; top: 0; right: 18px; }
+.scroll-shadow { position: absolute; top: 0; right: 0; width: 14px; height: 300px; background: #3a3732; opacity: 0.55; }
+
+/* syntax colours (warm take on the usual dark theme) */
+.kc { color: #c991c4; }          /* import, export, await, return, if, as */
+.k  { color: #5f9fd6; }          /* const, async, function, new, => */
+.s  { color: #d39a7b; }          /* strings */
+.n  { color: #b7cfa4; }          /* numbers */
+.c  { color: #6f9a5a; font-style: italic; }  /* comments */
+.t  { color: #4ec3a8; }          /* classes, types, namespaces */
+.f  { color: #dcd39c; }          /* function and method calls */
+.p  { color: #9ccbe6; }          /* properties */
+.v  { color: #a5d2ee; }          /* variables and parameters */
+.b0 { color: #e3c56a; }          /* bracket pairs, three depths */
+.b1 { color: #d08ad0; }
+.b2 { color: #4ea6ec; }
+
+/* ---------------------------------------------------------------- terminal panel */
+.panel { position: absolute; left: 488px; right: 0; bottom: 36px; height: 290px; background: var(--bg-side);
+  border-top: 1px solid #3a3732; }
+.ptabs { position: relative; height: 44px; padding: 13px 0 0 22px; font-size: 14px; letter-spacing: 0.4px; color: #8b8680; }
+.ptabs span { margin-right: 28px; }
+.ptabs span.on { color: #ece8e1; border-bottom: 1px solid #ece8e1; padding-bottom: 8px; }
+.ptabs em { font-style: normal; background: #3a3732; color: #d6d1c8; border-radius: 9px; padding: 1px 7px; font-size: 12px; }
+.ptools { position: absolute; right: 16px; top: 10px; }
+.ptools img { margin-left: 14px; }
+.ptools .shell { margin-right: 2px; letter-spacing: 0; font-size: 15px; }
+.ptools .shell img { margin-left: 0; margin-right: 4px; }
+.term { padding: 6px 0 0 24px; font-family: "JB Mono", "DejaVu Sans Mono", monospace; font-size: 17px; color: #d4d0c8; }
+.tl { height: 20px; line-height: 20px; white-space: pre; }
+.tdim { color: #8b8680; }
+.tgit { color: #c991c4; }
+.tok  { color: #6fbf73; font-weight: 700; }
+.tb   { font-weight: 700; color: #ece8e1; }
+.tvite { color: #6fbf73; font-weight: 700; }
+.tvgr { color: #6fbf73; }
+.turl { color: #5cc7d4; }
+.turl .tb { color: #5cc7d4; }
+.tcur { display: inline-block; width: 10px; height: 19px; background: #cfcac2; vertical-align: middle; }
+
+/* ---------------------------------------------------------------- status bar */
+.status { position: absolute; left: 0; bottom: 0; width: 2048px; height: 36px; background: var(--bg-chrome);
+  border-top: 1px solid var(--line); font-size: 15px; color: #bdb8b0; white-space: nowrap; }
+.st-left { position: absolute; left: 0; top: 0; height: 35px; }
+.st-left span, .st-right span { display: inline-block; height: 35px; padding: 7px 0 0 0; margin-right: 22px; vertical-align: top; }
+.st-left img, .st-right img { margin-top: -3px; }
+.st-left .remote { background: var(--accent); color: #f4f1ec; width: 52px; text-align: center; font-size: 19px;
+  padding-top: 4px; margin-right: 18px; }
+.st-right { position: absolute; right: 0; top: 0; }
