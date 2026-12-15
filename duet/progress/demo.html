@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Progress demo</title>
+<style>
+  :root { --navy:#161e2c; --oat:#ece6da; --sage:#a9bfa3; --oak:#b4834f; --stone:#8d8a83; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(120% 90% at 30% 20%, #253047, var(--navy)); color:var(--oat);
+    font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:72px 20px 120px; }
+  h1 { font-weight:600; font-size:20px; letter-spacing:.02em; margin:0 0 6px; }
+  p.sub { color:#b9b3a8; margin:0 0 28px; font-size:14px; }
+  #room { position:relative; display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  #room button { all:unset; cursor:pointer; aspect-ratio:1; border-radius:10px; background:rgba(236,230,218,.06);
+    border:1px solid rgba(236,230,218,.12); display:grid; place-items:end start; padding:12px; font-size:13px; color:#d8d2c6;
+    transition:background .2s, border-color .2s; }
+  #room button:hover, #room button:focus-visible { background:rgba(236,230,218,.1); border-color:rgba(169,191,163,.5); }
+  #marks { position:absolute; inset:0; pointer-events:none; }
+  .row { margin-top:22px; display:flex; gap:10px; }
+  .row button { all:unset; cursor:pointer; font-size:12px; color:#b9b3a8; border-bottom:1px solid currentColor; }
+  #card { position:fixed; left:50%; bottom:28px; width:min(380px, calc(100% - 32px)); transform:translate(-50%, 24px); opacity:0; pointer-events:none;
+    background:rgba(22,30,44,.82); border:1px solid rgba(169,191,163,.45); border-radius:14px; padding:18px 20px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); transition:opacity .35s ease, transform .35s ease; }
+  #card.open { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  #card small { display:block; font:500 11px/1 ui-monospace, Menlo, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--sage); margin-bottom:10px; }
+  #card h2 { margin:0 0 4px; font-size:17px; font-weight:600; }
+  #card p { margin:0 0 12px; color:#c9c3b8; font-size:14px; }
+  #card a { color:var(--oat); }
+  @media (prefers-reduced-motion: reduce) { #card, #room button { transition:none; } #card { transform:translate(-50%, 0); } }
+  @media (max-width:600px) { #room { grid-template-columns:repeat(2, 1fr); } #card { bottom:64px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Progress demo</h1>
+  <p class="sub">Each tile stands in for a room object. Click one to "open" it. Progress is saved, so reload and it stays.</p>
+  <div id="room"><div id="marks"></div></div>
+  <div class="row"><button id="reset" type="button">Reset progress</button></div>
+</main>
+<aside id="card" role="dialog" aria-label="Contact" aria-hidden="true">
+  <small>All 8 found</small>
+  <h2>Aashish Kharel</h2>
+  <p>20. Kathmandu. Building open-source precision oncology at 2 AM.</p>
+  <p><a href="https://github.com/immortal71">github.com/immortal71</a> &nbsp;·&nbsp; <a href="https://oncopurpose.com">oncopurpose.com</a></p>
+</aside>
+<script type="module">
+  import { createProgress, mountCounter, createMarkers } from './progress.js';
+  const names = { laptop: 'Laptop', jar: 'Jar', whiteboard: 'Whiteboard', telescope: 'Telescope', chess: 'Chessboard', cube: "Rubik's cube", bookshelf: 'Bookshelf', window: 'Window' };
+  const progress = createProgress({ ids: Object.keys(names), storageKey: 'oz.progress.demo' });
+  const room = document.getElementById('room'), card = document.getElementById('card');
+  for (const [id, label] of Object.entries(names)) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = label;
+    b.addEventListener('click', () => progress.visit(id)); room.appendChild(b);
+  }
+  mountCounter(progress);
+  const marks = createMarkers(progress, document.getElementById('marks'));
+  const place = () => {
+    const r0 = room.getBoundingClientRect(), pos = {};
+    for (const b of room.querySelectorAll('button')) { const r = b.getBoundingClientRect(); pos[b.dataset.id] = { x: r.right - r0.left - 16, y: r.top - r0.top + 16, visible: true }; }
+    marks.update(pos);
+  };
+  const openCard = (open) => { card.classList.toggle('open', open); card.setAttribute('aria-hidden', String(!open)); };
+  progress.on('change', place);
+  progress.on('complete', ({ restored }) => setTimeout(() => openCard(true), restored ? 0 : 450));
+  progress.on('reset', () => openCard(false));
+  addEventListener('resize', place);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') openCard(false); });
+  document.getElementById('reset').addEventListener('click', () => progress.reset());
+  progress.restore(); place();
+</script>
+</body>
+</html>

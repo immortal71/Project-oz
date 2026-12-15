@@ -1,0 +1,42 @@
+Progress layer (duet/progress)
+
+Author of the code and docs: Aashish Kharel (GitHub: immortal71)
+Files: progress.js, progress.md, demo.html, README.md
+Licence: same terms as the rest of this repository, as set by the owner.
+
+Third-party sounds
+------------------
+
+sounds/unlock-chime.mp3
+  Original: confirmation_001 from "Interface Sounds" (1.0) by Kenney
+  Author: Kenney (www.kenney.nl)
+  Source page: https://kenney.nl/assets/interface-sounds
+  Downloaded from: https://github.com/Calinou/kenney-interface-sounds
+    (addons/kenney_interface_sounds/confirmation_001.wav, commit 4596a49eaf5a533948d49a47467f606bcdea70ff,
+     WAV sha256 f9d0ef5a5c740c2ac250ac3876db9e4340669044a5bf78ae09192918db3e2ebc)
+  Licence: CC0 1.0 Universal (public domain dedication)
+    http://creativecommons.org/publicdomain/zero/1.0/
+  Changes: converted WAV to mono MP3 at 96 kbps with ffmpeg. No other edits.
+
+sounds/finale-chime.mp3
+  Original: glass_004 from "Interface Sounds" (1.0) by Kenney
+  Author: Kenney (www.kenney.nl)
+  Source page: https://kenney.nl/assets/interface-sounds
+  Downloaded from: https://github.com/Calinou/kenney-interface-sounds
+    (addons/kenney_interface_sounds/glass_004.wav, same commit,
+     WAV sha256 54dd436b826bed6360cc32c059776dc98942bb5abd35b036c8fda075482adef7)
+  Licence: CC0 1.0 Universal (public domain dedication)
+    http://creativecommons.org/publicdomain/zero/1.0/
+  Changes: converted WAV to mono MP3 at 96 kbps with ffmpeg. No other edits.
+
+Credit is not required under CC0. Credit to Kenney is given here anyway.
+
+Pack licence text, as shipped with the sounds:
+
+	Interface Sounds (1.0)
+	Created/distributed by Kenney (www.kenney.nl)
+	Creation date: 11-02-2020
+	License: (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+	This content is free to use in personal, educational and commercial projects.
+	Support us by crediting Kenney or www.kenney.nl (this is not mandatory)
