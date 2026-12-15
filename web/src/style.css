@@ -6,8 +6,12 @@
   --muted: #9a958a;
   --amber: #e0a458;
   --teal: #0f6e56;
-  --serif: 'Literata', Georgia, serif;
-  --cond: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  /* duet/fonts option 1. --serif and --cond keep their old names so the rules below did not need renaming. */
+  --display: 'Archivo', 'Arial', sans-serif;
+  --body: 'Geist', system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+  --serif: var(--body);
+  --cond: var(--body);
   --step--1: 0.84rem;
   --step-0: 1rem;
   --step-1: 1.25rem;
@@ -145,3 +149,12 @@ body.day .infobox a { color: #1d2027; }
 body.day .infobox-close { color: #5a6650; }
 @media (max-width: 720px) { .infobox, .infobox.show { top: auto; bottom: .75rem; right: .75rem; left: .75rem; width: auto; max-height: 55vh; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .infobox { transition: none; } }
+
+/* Type roles from duet/fonts: Archivo Expanded headings, Geist body, Geist Mono labels */
+.loader-line, .opening h1, .panel h2, .view-stub h2, .infobox h2 { font-family: var(--display); font-stretch: 118%; font-style: normal; letter-spacing: -0.015em; }
+.opening h1 { font-weight: 800; line-height: 1; }
+.panel h2, .view-stub h2 { font-weight: 700; }
+.infobox h2 { font-weight: 700; font-stretch: 125%; text-transform: uppercase; letter-spacing: .01em; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.loader-line { font-weight: 700; }
+.loader-num, #progress button, kbd, .scroll-cue, .infobox-close { font-family: var(--mono); font-size: .75rem; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.infobox { font-family: var(--body); }

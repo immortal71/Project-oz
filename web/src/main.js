@@ -1,8 +1,4 @@
-import '@fontsource/literata/300.css';
-import '@fontsource/literata/300-italic.css';
-import '@fontsource/literata/400.css';
-import '@fontsource/barlow-semi-condensed/400.css';
-import '@fontsource/barlow-semi-condensed/600.css';
+// fonts (Archivo, Geist, Geist Mono; duet/fonts option 1) are linked from index.html
 // style.css is linked from index.html so the hero and loader are styled before this chunk arrives
 
 import * as THREE from 'three';
@@ -13,7 +9,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 
-import { OPENING, STICKERS, STICKER_ORDER, STOPS_TEXT, STEPS, FLY } from './content.js';
+import { OPENING, STICKERS, STICKER_ORDER, STOPS_TEXT, STEPS, FLY, STARS } from './content.js';
 import { createStarView } from './views/starView.js';
 import { createCityView } from './views/cityView.js';
 import { DAY, NEW_FILES, RIGHT_WALL, placeNewModels, restyleRoom, fitWardrobe } from './room.js';
@@ -127,7 +123,7 @@ const FILES = {
   room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
   cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
   whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb',
-  dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'person.glb', // dresser: only its training gear is used
+  dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'person.glb', // dresser: only its training gear is used
   ...NEW_FILES,
 };
 
@@ -205,12 +201,27 @@ let ownBook = null, ownBookBase = 0, sashL = null, sashR = null, sashLBase = 0, 
 const clickTargets = { telescope: null, window: [] };
 
 // ---------------------------------------------------------------- clickable objects -> info box
-// room object -> STOPS_TEXT section (all copy comes from content.js / CONTENT.md)
-const INFO = {
-  laptop: 'screen', notebook: 'jar', cube: 'cube', chess: 'chess', whiteboard: 'whiteboard',
-  bookshelf: 'bookshelf', booksA: 'bookshelf', booksB: 'bookshelf', wardrobe: 'wardrobe', bike: 'bike', telescope: 'telescope',
+// The 8 objects that count (duet/sections/sections.json, "core"). All copy comes from content.js / CONTENT.md.
+const ACHIEVEMENTS = {
+  title: 'Achievements',
+  body: [STOPS_TEXT.telescope.body[0], `${STEPS[2].title}: ${STEPS[2].text}`, 'OpenOncology preprint on Research Square.'],
+  links: STOPS_TEXT.screen.links.slice(0, 1),
 };
-const infoTargets = []; // { key, root, box } filled in assemble()
+const CONTACT = { title: 'Contact', body: [`${OPENING.title}. Kathmandu.`], links: OPENING.links };
+const SECTIONS = [
+  { id: 'projects', roots: ['laptop'], content: STOPS_TEXT.screen },
+  { id: 'research', roots: ['notebook'], content: STOPS_TEXT.jar },
+  { id: 'problem_solving', roots: ['chess'], content: STOPS_TEXT.chess },
+  { id: 'learning', roots: ['whiteboard'], content: STOPS_TEXT.whiteboard },
+  { id: 'reading', roots: ['bookshelf', 'booksA', 'booksB'], content: STOPS_TEXT.bookshelf },
+  { id: 'discipline', roots: ['wardrobe'], content: STOPS_TEXT.wardrobe }, // doors, gloves, hand wraps: any wardrobe hit that is not the medal
+  { id: 'achievements', roots: ['wardrobe'], meshes: /^obj_dresser_(medal|ribbon)/, content: ACHIEVEMENTS }, // behind the doors until they open
+  { id: 'contact', roots: ['envelope'], content: CONTACT },
+];
+const SECTION = Object.fromEntries(SECTIONS.map((x) => [x.id, x]));
+// other objects that still open their stop text (not counted in progress)
+const EXTRA = [{ id: 'bike', roots: ['bike'], content: STOPS_TEXT.bike }, { id: 'cube', roots: ['cube'], content: STOPS_TEXT.cube }];
+const infoTargets = []; // { root, box, sections } filled in assemble()
 const infoEl = $('#infobox');
 // The placeholder box. Swap it with window.__room.setInfoBox({ open(detail), close() }), or listen for the
 // cancelable 'room:select' event on window and call preventDefault() to draw your own.
@@ -230,10 +241,11 @@ const placeholderBox = {
 };
 let infoBox = placeholderBox, infoOpen = null;
 function selectObject(key) {
-  const section = INFO[key], c = STOPS_TEXT[section];
+  const sec = SECTION[key] || EXTRA.find((x) => x.id === key), c = sec?.content;
   if (!c) return;
-  const detail = { key, section, title: c.title, body: c.body || [], links: c.links || [] };
+  const detail = { key, counts: !!SECTION[key], title: c.title, body: c.body || [], links: c.links || [], progress: progress && { count: progress.count, total: progress.total } };
   infoOpen = { key, t: state.t };
+  if (SECTION[key]) progress?.visit(key);
   if (!window.dispatchEvent(new CustomEvent('room:select', { detail, cancelable: true }))) return; // a listener drew it
   infoBox.open(detail);
 }
@@ -254,7 +266,7 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
     ['desk', 'desk', [-0.95, 1.29, 0]], ['chair', 'chair', [-0.86, 0.66, 0], 180], ['laptop', 'laptop', [-0.8, 1.24, 0.75]],
     ['lamp', 'lamp', [-1.45, 1.5, 0.75], -30], ['cube', 'cube', [-1.02, 1.42, 0.75], 17], 
     ['mug', 'mug', [-0.48, 1.1, 0.75], 35], ['chess', 'chess', [-1.3, 1.21, 0.75], 8], ['whiteboard', 'whiteboard', [-1.8, 0.3, 0.9], 90],
-    ['telescope', 'telescope', [0.3, 1.1, 0], 90],
+    ['telescope', 'telescope', [0.3, 1.1, 0], 90], ['envelope', 'envelope', [-0.45, 1.3, 0.75]],
   ];
   for (const [key, lk, fb, rot] of map) {
     const [p, r] = at(lk, fb, rot || 0);
@@ -339,9 +351,17 @@ function assemble({ gltfs, layout, scramble, chessPos, avatarPlace }) {
   clickTargets.window = [sashL, sashR, gltfs.room?.scene.getObjectByName('obj_room_window_frame'), backdrop].filter(Boolean);
   clickTargets.telescope = roots.telescope || null;
   clickTargets.chess = roots.chess || null;
-  for (const key of Object.keys(INFO)) {
-    if (!roots[key] || key === 'chess' || key === 'telescope') continue; // those two keep their own click actions
-    infoTargets.push({ key, root: roots[key], box: new THREE.Box3().setFromObject(roots[key]) });
+  for (const sec of [...SECTIONS, ...EXTRA]) for (const rk of sec.roots) {
+    if (!roots[rk]) continue;
+    let t = infoTargets.find((x) => x.root === roots[rk]);
+    if (!t) infoTargets.push(t = { root: roots[rk], box: new THREE.Box3().setFromObject(roots[rk]), sections: [] });
+    t.sections.push(sec);
+  }
+  // progress check marks sit on each counted object (the medal's own mesh for achievements)
+  for (const sec of SECTIONS) {
+    const r = roots[sec.roots[0]]; if (!r) continue;
+    let m = null; if (sec.meshes) r.traverse((o) => { if (!m && sec.meshes.test(o.name)) m = o; });
+    sec.anchor = m || r;
   }
 }
 
@@ -590,11 +610,15 @@ const infoHits = [];
 function pickInfo() {
   let best = null;
   for (const it of infoTargets) {
+    if (it.sections[0].id === 'discipline') it.box.setFromObject(it.root); // its doors swing open
     if (!raycaster.ray.intersectsBox(it.box)) continue;
     infoHits.length = 0;
     raycaster.intersectObject(it.root, true, infoHits);
     const h = infoHits.find((x) => x.object.visible);
-    if (h && (!best || h.distance < best.d)) best = { d: h.distance, key: it.key };
+    if (!h || (best && h.distance >= best.d)) continue;
+    let sec = null;
+    for (let o = h.object; o && o !== it.root && !sec; o = o.parent) sec = it.sections.find((x) => x.meshes?.test(o.name));
+    best = { d: h.distance, key: (sec || it.sections.find((x) => !x.meshes)).id };
   }
   return best ? { kind: 'info', key: best.key } : null;
 }
@@ -607,7 +631,7 @@ window.addEventListener('click', (e) => {
   if (h.kind === 'fly') showToast(FLY.title, FLY.text);
   else if (h.kind === 'telescope') openView('stars');
   else if (h.kind === 'window') openView('city');
-  else if (h.kind === 'chess') playChess();
+  else if (h.kind === 'chess') { playChess(); selectObject('problem_solving'); }
   else if (h.kind === 'sticker') state.stickerPinned = h.key;
 });
 window.addEventListener('keydown', (e) => {
@@ -692,6 +716,32 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onResize);
+
+// ---------------------------------------------------------------- progress (duet/progress)
+// Loaded only if duet/progress/progress.js is in the repo, so this branch builds before that one is merged.
+const progressModule = Object.values(import.meta.glob('../../duet/progress/progress.js'))[0];
+let progress = null, markers = null;
+async function setupProgress() {
+  if (!progressModule) return;
+  try {
+    const { createProgress, mountCounter, createMarkers } = await progressModule();
+    progress = createProgress({ ids: SECTIONS.map((x) => x.id) });
+    mountCounter(progress, document.body);
+    markers = createMarkers(progress, document.body);
+    progress.on('complete', (d) => { if (!d.restored) setTimeout(() => { if (infoOpen?.key !== 'contact') selectObject('contact'); }, 1200); });
+    progress.restore();
+  } catch (e) { console.warn('progress', e); }
+}
+const markerPos = {};
+function updateMarkers() {
+  if (!markers) return;
+  for (const sec of SECTIONS) {
+    if (!sec.anchor) continue;
+    const p = toScreen(sec.anchor.getWorldPosition(tmp));
+    markerPos[sec.id] = { x: p.x, y: p.y, visible: p.z < 1 && p.x > 0 && p.y > 0 && p.x < window.innerWidth && p.y < window.innerHeight };
+  }
+  markers.update(markerPos);
+}
 
 // ---------------------------------------------------------------- frame budget
 // Holds ~60 fps on weaker GPUs: if a second of frames averages over 18 ms, drop the pixel ratio a step (to 1);
@@ -819,6 +869,7 @@ function frame() {
     s.el.style.left = '0px'; s.el.style.top = '0px';
   }
 
+  updateMarkers();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
@@ -831,9 +882,10 @@ function frame() {
   cameraAt(0); camera.position.copy(camPos); camera.lookAt(camTgt);
   renderer.compile(scene, camera);
   $('#loader').classList.add('done');
+  setupProgress();
   window.__room = {
     playChess, jump: (t) => { proxy.t = t; }, scene, camera, state, STOPS, scrollToStop, openView, closeView, renderer, perf, // for tests
-    select: selectObject, closeInfo, objects: Object.keys(INFO),
+    select: selectObject, closeInfo, objects: SECTIONS.map((x) => x.id), get progress() { return progress; },
     setInfoBox: (box) => { infoBox.close(); infoBox = box || placeholderBox; }, // hook for the game-UI info box
   };
   window.dispatchEvent(new CustomEvent('room:ready'));
