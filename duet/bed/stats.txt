@@ -1,0 +1,7 @@
+obj_bed_frame: 2056 triangles
+obj_bed_mattress: 300 triangles
+obj_bed_duvet: 20768 triangles
+obj_bed_pillow_left: 2700 triangles
+obj_bed_pillow_right: 2700 triangles
+obj_bed_throw: 8232 triangles
+TOTAL: 36756 triangles
