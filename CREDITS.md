@@ -47,6 +47,9 @@
 - Kalam by the Indian Type Foundry, and Barlow by Jeremy Tribby, both under the
   [SIL Open Font License 1.1](https://openfontlicense.org): <https://github.com/google/fonts>.
   Used for the whiteboard writing, the clock face and the lanyard card. Licence texts are in `duet/room-details/fonts/`.
+- Liberation Serif 2.1.5 (Red Hat), [SIL Open Font License 1.1](https://openfontlicense.org):
+  <https://github.com/liberationfonts/liberation-fonts>. Used for the serif text on the shelf book covers.
+  Licence text is in `duet/room-details/fonts/OFL-Liberation.txt`.
 - Book covers on the wall shelf and the lanyard card are original typographic designs drawn for this room, not scans.
 
 Project logos on the laptop lid belong to their projects and are used only to show contributions.

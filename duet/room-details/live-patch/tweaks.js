@@ -73,26 +73,39 @@ const wallFix = () => {
 };
 { let tries = 0; const tick = () => { let done = false; try { done = wallFix(); } catch (e) { log('FAIL wall', e.message); done = true; } if (done) log('ok wall marks'); else if (++tries < 80) setTimeout(tick, 250); }; tick(); }
 
-// R3: one sticky-note sheet becomes three separate notes on the wall left of the window
+// R3 (v22): one sticky-note sheet becomes three separate notes on the wall left of the window.
+// Found by its texture, not its position, so a resized sheet still gets split. Notes get a corner curl, a soft shadow and paper grain.
 fix('sticky notes', () => {
-  const old = findAll(scene, o => o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && near(o, -0.12, 1.28, -1.597))[0];
+  const old = findAll(scene, o => o.isMesh && o.geometry && o.geometry.type === 'PlaneGeometry' && /notes_c_sticky_notes/.test(o.material?.map?.image?.src || ''))[0];
   if (!old) throw new Error('notes_c not found');
   old.visible = false;
-  const src = old.material.map; const nrm = old.material.normalMap;
-  const notes = [ // px rect in the 1024 sheet, centre on wall, rotation, curl
-    [[30, 35, 455, 460], -0.352, 1.368, 0.035, 0.007],
-    [[530, 45, 950, 465], -0.262, 1.356, -0.028, 0.005],
-    [[280, 540, 690, 950], -0.306, 1.272, 0.012, 0.008],
+  const src = old.material.map;
+  const S = 0.19 * 1.18; // sheet size: a little larger than real 3-inch notes so the writing reads from the room view
+  const grain = new Image(); grain.src = 'art/paper_grain_normal.webp';
+  const gTex = new T.CanvasTex(grain); grain.onload = () => { gTex.needsUpdate = true; };
+  gTex.wrapS = gTex.wrapT = 1000; gTex.repeat.set(3, 3);
+  const notes = [ // px rect in the 1024 sheet, centre on wall, rotation, bottom curl, corner lift, tint
+    [[30, 35, 455, 460], -0.418, 1.402, 0.035, 0.010, 0.006, [1.00, 0.99, 0.96]],
+    [[530, 45, 950, 465], -0.303, 1.394, -0.028, 0.008, 0.007, [0.98, 1.00, 0.98]],
+    [[280, 540, 690, 950], -0.362, 1.288, 0.014, 0.011, 0.005, [1.00, 0.98, 0.99]],
   ];
-  notes.forEach(([[x0, y0, x1, y1], cx, cy, rz, curl], k) => {
-    const w = (x1 - x0) / 1024 * 0.19, h = (y1 - y0) / 1024 * 0.19;
-    const geo = new T.Plane(w, h, 1, 8); const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const t = (h / 2 - pos.getY(i)) / h; pos.setZ(i, curl * Math.max(0, t - 0.35) ** 2 / 0.4225); }
+  notes.forEach(([[x0, y0, x1, y1], cx, cy, rz, curl, lift, tint], k) => {
+    const w = (x1 - x0) / 1024 * S, h = (y1 - y0) / 1024 * S;
+    const geo = new T.Plane(w, h, 8, 12); const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = (h / 2 - pos.getY(i)) / h, u = pos.getX(i) / (w / 2); // t: 0 top (glue strip) .. 1 bottom; u: -1 .. 1
+      const bottom = curl * Math.max(0, t - 0.35) ** 2 / 0.4225;
+      const corner = lift * Math.max(0, t - 0.6) ** 2 / 0.16 * Math.max(0, k === 1 ? -u : u) ** 2; // one lower corner peels a little
+      pos.setZ(i, bottom + corner);
+    }
     geo.computeVertexNormals();
     const map = src.clone(); map.repeat.set((x1 - x0) / 1024, (y1 - y0) / 1024); map.offset.set(x0 / 1024, 1 - y1 / 1024); map.anisotropy = 16; map.needsUpdate = true;
-    const m = new T.Std({ map, roughness: 0.82, alphaTest: 0.5, normalMap: nrm || null, side: 2 });
-    if (nrm) m.normalScale = new T.V2(0.3, 0.3);
-    const p = new T.Mesh(geo, m); p.position.set(cx, cy, -1.5968 + k * 0.0004); p.rotation.z = rz; p.castShadow = true; p.receiveShadow = true; scene.add(p);
+    const m = new T.Std({ map, roughness: 0.86, alphaTest: 0.5, normalMap: gTex, side: 2 });
+    m.normalScale = new T.V2(0.35, 0.35); m.color.setRGB(...tint);
+    const p = new T.Mesh(geo, m); p.position.set(cx, cy, -1.5966 + k * 0.0004); p.rotation.z = rz; p.castShadow = true; p.receiveShadow = true; scene.add(p);
+    // soft shadow under the free edge: darker toward the curled bottom
+    const sh = new T.Mesh(new T.Plane(w * 1.06, h * 0.9), shadowMat(0.26, 0.45));
+    sh.position.set(cx + 0.002, cy - 0.008, -1.5969 + k * 0.0004); sh.rotation.z = rz; sh.renderOrder = 2; scene.add(sh);
   });
 });
 
@@ -218,3 +231,32 @@ fix('felt + coffee', () => { scene.traverse(o => { if (!o.isMesh) return; mats(o
 }); }); });
 // R11e: small screens skip the ambient-occlusion pass
 fix('mobile', () => { if (matchMedia('(max-width: 720px)').matches && window.__v && window.__v.gtao) { window.__v.gtao.enabled = false; log('gtao off on small screen'); } });
+
+// ---- v22 polish ----
+// R12a: whiteboard read flat and grey; give it a soft baked light falloff from the window side and a cleaner gloss, ink keeps its contrast
+fix('whiteboard light', () => {
+  let n = 0;
+  scene.traverse(o => { if (!o.isMesh) return; mats(o).forEach(m => {
+    if (m.name !== 'M_whiteboard_surface' || m.userData.v22) return;
+    m.envMapIntensity = 1.4; if ('clearcoat' in m) { m.clearcoat = 0.55; m.clearcoatRoughness = 0.05; }
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(150, 40, 10, 140, 90, 230);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, '#b8b8b8'); gr.addColorStop(1, '#6a6a6a');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    const t = new T.CanvasTex(c); t.channel = 0; t.colorSpace = ''; m.lightMap = t; m.lightMapIntensity = 0.85;
+    m.userData.v22 = 1; m.needsUpdate = true; n++;
+  }); });
+  if (!n) throw new Error('whiteboard surface not found');
+});
+// R12b: headphones hung straight down over the training chart; move them to the monitor's left corner, angled, so the screen shows, and give the plastic, pads and sliders a cleaner finish
+fix('headphones', () => {
+  const h = R.objs.w2_headphones; if (!h) throw new Error('headphones not found');
+  h.position.x = -1.118; h.userData.shifted = true; h.rotation.y = -0.44;
+  findAll(h, o => o.isMesh).forEach(o => { o.castShadow = true; mats(o).forEach(m => {
+    if (m.userData.v22) return; m.userData.v22 = 1;
+    if (m.name === 'hp2_plastico' || m.name === 'hp2_negro') { m.roughness = 0.38; m.metalness = 0; }
+    if (m.name === 'hp2_suave') { m.roughness = 0.62; m.metalness = 0; if ('sheen' in m) { m.sheen = 0.4; m.sheenRoughness = 0.6; } }
+    if (m.name === 'hp2_dorado' || m.name === 'hp2_masdorado') { m.metalness = 1; m.roughness = 0.28; }
+    m.needsUpdate = true;
+  }); });
+});

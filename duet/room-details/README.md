@@ -47,3 +47,11 @@ The chair and hoodie, backpack, telescope, lighting, layout and story framing ar
 ## Rebuild
 
 The scripts in `build/` read the previous model from the live build, draw the new texture with Pillow, and write it back with `glb.py`. Inputs and paths are at the top of each script.
+
+## v22 (2026-12-16)
+
+- Shelf books: Deep Work and Atomic Habits on the left wall shelf are now Man's Search for Meaning (Viktor E. Frankl) and Surrounded by Idiots (Thomas Erikson); Can't Hurt Me on the right shelf is now The Book of Five Rings (Miyamoto Musashi). Covers are original typographic designs, built by `build/books_v22.py`.
+- Whiteboard: brighter, even light across the board with a soft falloff, a light clear coat, crisper ink.
+- Headphones: moved from hanging over the training chart to the monitor's left corner, angled, with cleaner plastic, pads and metal.
+- Sticky notes: the sheet had ended up on the window glass after a resize; three notes now sit on the wall left of the window, each with a slight curl, a lifted corner, paper grain and a soft shadow.
+- Renders are in `renders/v22/`.
