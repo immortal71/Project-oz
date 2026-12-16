@@ -8,9 +8,12 @@ Leave an item another session has claimed, and add a line instead of editing som
 | 2026-12-16 08:20 | room-details (main project) | Committee room fixes R1-R11: whiteboard plot, box text and gloss; books and face-out cover; sticky notes; loose paper; calendar; clock; desk props; screen textures; pinned papers, bookend, chess felt, coffee, mobile AO | done, live as viewer version 1797412829-b75f (v21) |
 | 2026-12-16 08:20 | room-details (main project) | Website plan: intro fly-through and inspect mode (docs only) | done: duet/room-details/WEBSITE_PLAN.md |
 | 2026-12-16 08:20 | character thread (assets project) | Joe character, gate C1-C8, front/side/back renders | not claimed here; left with that thread |
+| 2026-12-16 12:25 | room-details (main project) | v22 polish: shelf books (Man's Search for Meaning, Surrounded by Idiots, The Book of Five Rings), whiteboard light, headphones moved to the monitor's left corner, sticky notes fixed off the window glass | done, live as viewer version 1797423732-5cd6 (v22) |
+| 2026-12-16 12:25 | room-details (main project) | Free character shortlist for the owner's pick (no repo change) | waiting on the owner's pick; figure files not touched |
 
 Notes
 - The live viewer build is edited in place (built JS, GLB and texture swaps), because the build source lives only in the paused project's container.
 - Do not republish the live viewer from an older build without merging these changes first.
 - 2026-12-16: v21 is the current live viewer. Any further live-viewer work should start from v21 (files in duet/room-details/live-patch and models), not from v19 or v20.
 - The character (Joe) belongs to the assets project's character and room threads. v21 does not change the figure.
+- 2026-12-16 v22: built on the assets project's live viewer version 1797423528-7236 (quote print, wall seams, desk cables). v22 changes only assets/tweaks.js and the two wall-shelf book models. desk.js shifts the headphones 4 cm; tweaks.js now marks them as placed so the two scripts agree.
