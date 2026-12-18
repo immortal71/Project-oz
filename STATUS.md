@@ -19,3 +19,4 @@ Notes
 - 2026-12-16: v21 is the current live viewer. Any further live-viewer work should start from v21 (files in duet/room-details/live-patch and models), not from v19 or v20.
 - The character (Joe) belongs to the assets project's character and room threads. v21 does not change the figure.
 - 2026-12-16 v22: built on the assets project's live viewer version 1797423528-7236 (quote print, wall seams, desk cables). v22 changes only assets/tweaks.js and the two wall-shelf book models. desk.js shifts the headphones 4 cm; tweaks.js now marks them as placed so the two scripts agree.
+- 2026-12-18 v23: Duet branch review. Merged duet/laptop-bag-2 (same backpack, 549 KB) and the laptop body from duet/hero-props into the live viewer (version 1797579702-4432). Rejected bed-lite and the other hero props; site branches held for the website stage. See duet/room-merge-v23/README.md.
