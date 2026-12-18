@@ -10,6 +10,8 @@ Leave an item another session has claimed, and add a line instead of editing som
 | 2026-12-16 08:20 | character thread (assets project) | Joe character, gate C1-C8, front/side/back renders | not claimed here; left with that thread |
 | 2026-12-16 12:25 | room-details (main project) | v22 polish: shelf books (Man's Search for Meaning, Surrounded by Idiots, The Book of Five Rings), whiteboard light, headphones moved to the monitor's left corner, sticky notes fixed off the window glass | done, live as viewer version 1797423732-5cd6 (v22) |
 | 2026-12-16 12:25 | room-details (main project) | Free character shortlist for the owner's pick (no repo change) | waiting on the owner's pick; figure files not touched |
+| 2026-12-18 07:25 | room-details (main project) | v23: calendar page redesigned, ID card and lanyard removed, headphones resting on the monitor corner, pen cup moved clear of the chessboard, captured chess pieces placed on the desk, USB-C cable rerouted, steel bottle added; full live viewer snapshot in duet/room-details/viewer | done in repo; not yet published to the live viewer |
+| 2026-12-18 07:25 | room-details (main project) | Posed Rocketbox character (seated, typing) on branch duet/character | waiting on the owner's pick; not merged and not live |
 
 Notes
 - The live viewer build is edited in place (built JS, GLB and texture swaps), because the build source lives only in the paused project's container.
