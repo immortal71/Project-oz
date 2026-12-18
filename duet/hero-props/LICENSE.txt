@@ -1,0 +1,28 @@
+Hero desk props (duet/hero-props) - licences per asset
+
+laptop_body.glb
+  Derived from objects/laptop/laptop.glb, the owner's own model (modelled in code).
+  Same terms as the rest of the owner's original work in this repo.
+  The stickers on the lid are unchanged and keep the credits and licence notes listed in
+  objects/laptop/SOURCES.md (OWASP Cornucopia CC BY-SA, PyMC Apache-2.0, MultiQC GPL-3.0,
+  cBioPortal Apache-2.0, Python PSF, OpenOncology MIT). No laptop brand logo.
+
+desk_lamp.glb
+  Derived from objects/lamp/lamp.glb, the owner's own model (modelled in code, no downloaded
+  assets per objects/lamp/SOURCES.md). Same terms as the owner's other original work.
+
+coffee_mug.glb
+  Derived from objects/desk_props/coffee_mug.glb. Its outer body and handle geometry come from
+  coffeeMug.glb in the three.js repository (github.com/mrdoob/three.js,
+  examples/models/gltf/coffeeMug.glb), MIT licence, copyright the three.js authors. Keep the MIT
+  notice when this file ships. All textures are generated, no third-party images.
+  Note: MIT is not in the CC0 / CC BY / public domain list for this project; it was already in
+  the repo and is permissive with attribution, but the owner may want a fully original mug.
+
+phone.glb, mouse.glb
+  New, modelled in code by scripts/build.py for this repo. All textures are generated
+  procedurally (noise and smudge patterns), no downloaded or AI-generated images.
+  Same terms as the owner's other original work.
+
+scripts/
+  Owner's own code.
