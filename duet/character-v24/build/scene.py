@@ -1,6 +1,6 @@
 import bpy, math
 from mathutils import Vector
-W='work/'
+W='build/'
 import os
 DY=float(os.environ.get('CHAIR_DY','0'))
 PLACE = {  # name: (file, room pos, rot_z_deg)
@@ -8,6 +8,7 @@ PLACE = {  # name: (file, room pos, rot_z_deg)
  'hoodie': ('w2_hoodie.glb', (-.86,.66+DY,0), 180),
  'desk': ('w2_desk_modern.glb', (-.95,1.29,0), 0),
  'laptop': ('laptop_dec.glb', (-.8,1.24,.75), 26),
+ 'mouse': ('w2_mouse.glb', (-.545,1.135,.75), 172),
 }
 def load_props(names=PLACE):
     out={}

@@ -2,7 +2,7 @@ import bpy, sys, math, json, os
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,'work'); import scene
-CFG = json.loads(open(os.environ.get('CFG_PATH','work/c20/cfg.json')).read())
+CFG = json.loads(open(os.environ.get('CFG_PATH','build/cfg.json')).read())
 FBX = CFG['fbx']
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 PROPS = scene.load_props()
@@ -106,7 +106,7 @@ def solve(cfg):
             pq = parent_D(b)
             cur = pq @ rest_dir(s)
             down = Vector((0,0,-1)) if fi>0 else (Vector((0,0,-1))+R*(-0.0)).normalized()
-            curl = cfg['curl_thumb'][seg] if fi==0 else cfg['curl'][fi-1][seg]
+            curl = cfg['curl_thumb'][seg] if fi==0 else cfg.get('curl_'+S,cfg['curl'])[fi-1][seg]
             perp = down - cur*down.dot(cur)
             if perp.length<1e-6: D[n]=pq; continue
             tgt = (cur*math.cos(ang(curl)) + perp.normalized()*math.sin(ang(curl))).normalized()
@@ -182,13 +182,13 @@ def hand_low(vs):
 print('HANDLOW', hand_low(vs))
 for it in range(3):
     hl=hand_low(vs); changed=False
-    for S in 'LR':
-        dz=0.767-hl[S][0]
+    for S in CFG.get('auto_low','LR'):
+        dz=CFG.get('low_target',{}).get(S,0.767)-hl[S][0]
         if abs(dz)>0.002: CFG['wrist'][S][2]+=dz; changed=True
     if not changed: break
     solve(CFG); vs=body_verts()
 print('HANDLOW2', hand_low(vs), 'wrists', CFG['wrist'])
-for k in ['desk','laptop','chair']:
+for k in ['desk','laptop','chair','mouse']:
     t,_=bvh_of(PROPS[k][1]); w,c,wh=penetration(vs,t); print('PEN2',k,round(w,4),c,[round(x,3) for x in wh] if wh else None)
 t,HV=bvh_of(PROPS['hoodie'][1]+PROPS['chair'][1])
 gaps=[]

@@ -78,10 +78,4 @@ const add = async (name, file, fn) => {
   catch (e) { log('FAIL', name, e.message); }
 };
 
-// L2b: 1 L matte steel bottle behind the mug (Water Bottle, Microsoft, CC0, recoloured)
-await add('v23_bottle', 'v23_steel_bottle', o => {
-  o.position.set(-0.395, 0.7504, -1.192); o.rotation.y = 0.6;
-  blob(0.055, -0.395, 0.7512, -1.192, 0.5);
-});
-
 log('props', props.join(','));

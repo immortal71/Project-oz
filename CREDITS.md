@@ -51,7 +51,7 @@
   <https://github.com/liberationfonts/liberation-fonts>. Used for the serif text on the shelf book covers.
   Licence text is in `duet/room-details/fonts/OFL-Liberation.txt`.
 - Water Bottle by Microsoft, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), from the Khronos glTF sample assets:
-  <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle>. Used as the steel bottle on the desk (v23), with the printed logos repainted as plain steel.
+  <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle>. Used as the steel bottle on the desk in v23, with the printed logos repainted as plain steel. Removed from the room in v24.
 - Male_Adult_20 from the Microsoft Rocketbox avatar library, [MIT licence](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md):
   <https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_20>. Used for the seated character (v24, `duet/character-v24`), reposed for the desk.
   Licence text is in `duet/character-v24/LICENSE-Rocketbox.md`.

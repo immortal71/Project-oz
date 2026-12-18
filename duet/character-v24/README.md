@@ -9,9 +9,9 @@ Merged into portfolio-3d on the owner's yes (18 Dec 2026). Not yet on the live v
   A photo-scanned, artist-made character: short hair, plain brown hoodie, jeans, dark shoes. No logos.
 - **Pose:** a relaxed typing posture. Hips back in the seat, spine nearly upright (about 10 to 15 degrees of
   lean), shoulders down, upper arms close to the body, elbows bent about 100 degrees with forearms level,
-  fingertips on the laptop keys, head balanced over the shoulders, knees under the desk and feet flat.
+  left hand resting low on the laptop keys with relaxed fingers, right hand on the mouse, head balanced over the shoulders, knees under the desk and feet flat.
   The chair and the hoodie on it sit 14 cm closer to the desk than before (a small fix in
-  `../room-details/viewer/assets/tweaks.js`). Checked in Blender: no clipping into the desk or laptop, the
+  `../room-details/viewer/assets/tweaks.js`). Checked in Blender: no visible clipping into the desk, laptop or mouse, the
   lower back rests on the backrest, and the seat cushion sinks under the thighs by about 3 cm at its front edge.
 - **File:** `avatar_v24.glb`, a static mesh (no rig, no animation), about 21,000 vertices after one level of
   smoothing, 2.9 MB. It is already in the viewer as `../room-details/viewer/models/figure3.glb.txt`

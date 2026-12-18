@@ -65,7 +65,7 @@ Not yet on the live viewer. The files here are ready to publish as they are.
 - **Headphones:** moved right and down so they hang on the monitor's top-left corner instead of floating.
 - **Desk tidy:** the pen cup moved behind the board, right of the lamp, so it no longer touches the chessboard. Captured chess pieces now stand on the desk beside the board.
 - **USB-C cable:** plugs into the laptop's right side and runs over the notepad to the monitor pole.
-- **Steel bottle:** `models/v23_steel_bottle.glb`, placed by `live-patch/props.js` with a soft contact shadow.
+- **Steel bottle:** removed from the desk in v24 at the owner's request.
 - **Outside view and poster:** unchanged. The poster above the bed is the existing photo print.
 
 `live-patch/` now holds every script the live viewer loads after the bundle (`tweaks.js`, `prints.js`, `desk.js`, `props.js`) and its `index.html`.
