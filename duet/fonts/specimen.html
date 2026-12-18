@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font specimen: three trios for the room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Option 1 -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<!-- Option 2 -->
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Hanken+Grotesk:wght@300..700&family=Martian+Mono:wdth,wght@75..100,300..600&display=swap" rel="stylesheet">
+<!-- Option 3 -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #10131b; --ink-2: #171c28; --navy: #1f2a44; --paper: #ebe3d3; --oat: #e8dcc4;
+    --sage: #9caf88; --oak: #b07a4a; --stone: #a8a29a; --amber: #e0a458; --muted: #8f8a80;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ink); color: var(--paper); -webkit-font-smoothing: antialiased; }
+  body { font: 15px/1.5 system-ui, sans-serif; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+    padding: .8rem clamp(1rem, 4vw, 3rem); background: rgba(16,19,27,.92); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(235,227,211,.1); }
+  .top b { font-weight: 600; margin-right: auto; }
+  .top a { color: var(--stone); text-decoration: none; padding: .3rem .6rem; border: 1px solid rgba(168,162,154,.3); border-radius: 3px; font-size: .85rem; }
+  .top a:hover { color: var(--ink); background: var(--oat); }
+  section.opt { padding: clamp(2rem, 6vw, 5rem) clamp(1rem, 4vw, 3rem); border-bottom: 1px solid rgba(235,227,211,.08); }
+  section.opt:nth-of-type(even) { background: var(--ink-2); }
+  .meta { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-bottom: 2.4rem; color: var(--muted); font-size: .85rem; }
+  .meta .rank { color: var(--ink); background: var(--amber); padding: .1rem .5rem; border-radius: 2px; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .h1 { margin: 0 0 .9rem; color: var(--paper); }
+  .h2 { margin: 2rem 0 .6rem; color: var(--oat); }
+  .body p { margin: 0 0 1rem; max-width: 62ch; color: #d9d2c4; }
+  .label { display: inline-block; color: var(--sage); }
+  .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 1.6rem 0; background: rgba(235,227,211,.12); border: 1px solid rgba(235,227,211,.12); }
+  .nums div { background: var(--ink); padding: .9rem 1rem; }
+  section.opt:nth-of-type(even) .nums div { background: var(--ink-2); }
+  .nums strong { display: block; color: var(--paper); font-variant-numeric: tabular-nums lining-nums; }
+  .digits { color: var(--stone); font-variant-numeric: tabular-nums; margin: .4rem 0 0; }
+  pre { margin: 1.4rem 0 0; padding: 1rem 1.1rem; background: #0b0e14; border-left: 2px solid var(--oak); overflow-x: auto; color: #cfc8b8; }
+  pre .k { color: var(--amber); } pre .s { color: var(--sage); } pre .c { color: #6f6a62; } pre .n { color: #c9a27a; }
+  /* HUD info box, as it would pop over the room */
+  .hud { position: relative; padding: 1.4rem 1.4rem 1.2rem; background: linear-gradient(160deg, rgba(31,42,68,.78), rgba(16,19,27,.88));
+    border: 1px solid rgba(232,220,196,.16); backdrop-filter: blur(10px); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  .hud::before, .hud::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--amber); }
+  .hud::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .hud::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  .hud .title { margin: .35rem 0 .25rem; color: var(--paper); }
+  .hud .tagline { margin: 0 0 1rem; color: var(--stone); }
+  .hud ul { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: .45rem; }
+  .hud li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid rgba(235,227,211,.08); padding-bottom: .45rem; color: #d9d2c4; }
+  .hud li b { color: var(--paper); font-variant-numeric: tabular-nums; }
+  .hud button { cursor: pointer; background: var(--oat); color: var(--ink); border: 0; padding: .6rem 1rem; }
+  .hud .esc { float: right; color: var(--muted); }
+  .counter { margin-top: 1.2rem; color: var(--stone); }
+  .counter b { color: var(--amber); }
+
+  /* ---------- Option 1: Archivo Expanded / Geist / Geist Mono ---------- */
+  #o1 .disp { font-family: 'Archivo', sans-serif; font-stretch: 118%; }
+  #o1 .h1 { font-size: clamp(2.25rem, 4.6vw, 3.75rem); font-weight: 800; line-height: 1; letter-spacing: -0.015em; }
+  #o1 .h2, #o1 .title { font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.005em; }
+  #o1 .title { text-transform: uppercase; font-stretch: 125%; letter-spacing: .01em; }
+  #o1 .text { font-family: 'Geist', sans-serif; font-size: 1rem; line-height: 1.6; font-weight: 400; }
+  #o1 .mono, #o1 pre, #o1 .label { font-family: 'Geist Mono', monospace; }
+  #o1 .label { font-size: .75rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+  #o1 pre { font-size: .875rem; line-height: 1.6; }
+  #o1 .nums strong { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 700; font-size: 1.6rem; }
+  #o1 .hud button { font-family: 'Geist Mono', monospace; font-weight: 600; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+
+  /* ---------- Option 2: Saira Condensed / Hanken Grotesk / Martian Mono ---------- */
+  #o2 .disp { font-family: 'Saira Condensed', sans-serif; text-transform: uppercase; }
+  #o2 .h1 { font-size: clamp(2.6rem, 5.4vw, 4.5rem); font-weight: 800; line-height: .95; letter-spacing: .005em; }
+  #o2 .h2, #o2 .title { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; line-height: 1.05; letter-spacing: .02em; }
+  #o2 .text { font-family: 'Hanken Grotesk', sans-serif; font-size: 1.0625rem; line-height: 1.6; font-weight: 400; }
+  #o2 .mono, #o2 pre, #o2 .label { font-family: 'Martian Mono', monospace; font-stretch: 87.5%; }
+  #o2 .label { font-size: .7rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+  #o2 pre { font-size: .8125rem; line-height: 1.7; }
+  #o2 .nums strong { font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 2rem; line-height: 1; }
+  #o2 .hud button { font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ---------- Option 3: Barlow Condensed / Literata / IBM Plex Mono ---------- */
+  #o3 .disp { font-family: 'Barlow Condensed', sans-serif; }
+  #o3 .h1 { font-size: clamp(2.5rem, 5vw, 4.25rem); font-weight: 600; line-height: 1; letter-spacing: 0; }
+  #o3 .h2, #o3 .title { font-size: clamp(1.45rem, 2.3vw, 1.9rem); font-weight: 600; line-height: 1.1; }
+  #o3 .title { text-transform: uppercase; letter-spacing: .04em; }
+  #o3 .text { font-family: 'Literata', Georgia, serif; font-size: 1rem; line-height: 1.65; font-weight: 400; font-optical-sizing: auto; }
+  #o3 .tagline.text { font-style: italic; }
+  #o3 .mono, #o3 pre, #o3 .label { font-family: 'IBM Plex Mono', monospace; }
+  #o3 .label { font-size: .75rem; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+  #o3 pre { font-size: .875rem; line-height: 1.6; }
+  #o3 .nums strong { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 2rem; line-height: 1; }
+  #o3 .hud button { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Three font trios for the room</b>
+  <a href="#o1">1. Archivo / Geist</a><a href="#o2">2. Saira / Hanken</a><a href="#o3">3. Barlow / Literata</a>
+</div>
+
+<template id="tpl">
+  <div class="meta"></div>
+  <div class="grid">
+    <div>
+      <span class="label">01 / Laptop &middot; Projects</span>
+      <h1 class="h1 disp">Building open-source precision oncology at 2 AM.</h1>
+      <div class="body text">
+        <p>OpenOncology takes sequencing data in and gives ranked targeted therapies out. FastQC, BWA-MEM2 and GATK call the variants; AlphaMissense, AlphaFold and DiffDock score them; OncoKB, OpenTargets and COSMIC rank the drugs.</p>
+        <p>Its value is confidence-calibrated, tumour-type-gated ranking, checked on a curated holdout of NSCLC, AML, melanoma and colorectal cases.</p>
+      </div>
+      <div class="nums">
+        <div><span class="label">Hit@3</span><strong>0.975</strong></div>
+        <div><span class="label">MRR</span><strong>0.946</strong></div>
+        <div><span class="label">Holdout cases</span><strong>215</strong></div>
+      </div>
+      <p class="digits mono">0123456789 &nbsp; 1,328 neurons &nbsp; z = +8.3 &nbsp; R(3,10) &isin; {40, 41} &nbsp; 3/8</p>
+      <h2 class="h2 disp">Ion channels as classifiers, not voltmeters</h2>
+      <div class="body text">
+        <p>Once cell type is known, ion-channel transcripts say almost nothing about resting potential. The finding held across 1,328 Patch-seq neurons.</p>
+      </div>
+<pre class="mono"><span class="c"># rank therapies for one case</span>
+<span class="k">def</span> rank(case, top_k=<span class="n">3</span>):
+    hits = [d <span class="k">for</span> d <span class="k">in</span> match(case.variants) <span class="k">if</span> d.tumour == case.tumour]
+    <span class="k">return</span> sorted(hits, key=<span class="k">lambda</span> d: -d.confidence)[:top_k]  <span class="s">"Hit@3 0.975"</span>
+
+$ git push --force  <span class="c"># sticker, not advice</span></pre>
+    </div>
+    <div>
+      <div class="hud">
+        <span class="label">Object 01 / 08</span><span class="esc label">Esc</span>
+        <h3 class="title disp">OpenOncology</h3>
+        <p class="tagline text">Sequencing data in. Ranked therapies out.</p>
+        <ul class="text">
+          <li><span>Hit@3</span><b class="mono">0.975</b></li>
+          <li><span>MRR</span><b class="mono">0.946</b></li>
+          <li><span>Curated holdout</span><b class="mono">215 cases</b></li>
+        </ul>
+        <button>Open project</button>
+      </div>
+      <p class="counter label">Explored <b>3/8</b></p>
+    </div>
+  </div>
+</template>
+
+<section class="opt" id="o1" data-meta="1|Archivo (Expanded, 118-125%) + Geist + Geist Mono|Wide HUD: Forza and Death Stranding menus|all SIL OFL 1.1"></section>
+<section class="opt" id="o2" data-meta="2|Saira Condensed + Hanken Grotesk + Martian Mono|Condensed caps: sports broadcast and racing HUD|all SIL OFL 1.1"></section>
+<section class="opt" id="o3" data-meta="3|Barlow Condensed + Literata + IBM Plex Mono|Night film: keeps the site's current voice|all SIL OFL 1.1"></section>
+
+<script>
+  const tpl = document.getElementById('tpl');
+  for (const s of document.querySelectorAll('section.opt')) {
+    s.appendChild(tpl.content.cloneNode(true));
+    const [rank, names, feel, lic] = s.dataset.meta.split('|');
+    s.querySelector('.meta').innerHTML =
+      `<span class="rank">#${rank}</span><span>${names}</span><span>${feel}</span><span>${lic}</span>`;
+  }
+</script>
+</body>
+</html>
