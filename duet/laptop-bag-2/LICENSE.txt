@@ -1,0 +1,22 @@
+Licences for duet/laptop-bag-2
+
+laptop_bag.glb, preview.jpg
+  Based on "Large Backpack - White Texture (Mockup)" by kanesk06
+  Author:  kanesk06, https://sketchfab.com/kanesk06
+  Source:  https://sketchfab.com/3d-models/large-backpack-white-texture-mockup-52cf030883e74170b47cd64f349aa7ce
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+           https://creativecommons.org/licenses/by/4.0/
+  Credit required: yes. Commercial use and use on a public website are allowed.
+  Changes made: as listed in duet/laptop-bag/LICENSE.txt (resized, decimated, re-unwrapped, recoloured,
+  new baked maps, leaned back), then in this branch textures converted to WebP and geometry
+  compressed with meshopt.
+
+  Credit line for the site's credits page:
+    "Large Backpack - White Texture (Mockup)" by kanesk06, CC BY 4.0,
+    https://sketchfab.com/3d-models/large-backpack-white-texture-mockup-52cf030883e74170b47cd64f349aa7ce
+    (modified)
+
+preview.py, placement.json
+  Written for this project by immortal71. Same licence as the rest of this repository.
+
+No logos or brand marks are on the model.
