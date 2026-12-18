@@ -12,6 +12,7 @@ Leave an item another session has claimed, and add a line instead of editing som
 | 2026-12-16 12:25 | room-details (main project) | Free character shortlist for the owner's pick (no repo change) | waiting on the owner's pick; figure files not touched |
 | 2026-12-18 07:25 | room-details (main project) | v23: calendar page redesigned, ID card and lanyard removed, headphones resting on the monitor corner, pen cup moved clear of the chessboard, captured chess pieces placed on the desk, USB-C cable rerouted, steel bottle added; full live viewer snapshot in duet/room-details/viewer | done in repo; not yet published to the live viewer |
 | 2026-12-18 07:25 | room-details (main project) | Posed Rocketbox character (seated, typing) on branch duet/character | waiting on the owner's pick; not merged and not live |
+| 2026-12-18 08:25 | character thread (3d project) | v24: character swapped to Rocketbox Male_Adult_20 seated and typing; whiteboard rewritten in black marker only (OpenOncology to-do list and pipeline), tray markers black; branch duet/character-v24 | waiting on the owner's yes; not merged and not live |
 
 Notes
 - The live viewer build is edited in place (built JS, GLB and texture swaps), because the build source lives only in the paused project's container.
