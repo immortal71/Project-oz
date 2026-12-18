@@ -8,6 +8,8 @@ if (THREE && !R.params.get('prints')) {
   const defs = [
     ['art/print_quote_everyday.webp', 0.44, 0.44, [-1.795, 1.55, 1.10], Math.PI / 2],
     ['art/print_cosmiccliffs.webp', 0.56, 0.40, [1.795, 1.62, 0.72], -Math.PI / 2],
+    // v24: Hubble's Pillars of Creation (1995, NASA/ESA/STScI, Hester and Scowen) above the bed, facing the desk
+    ['art/print_pillars.webp', 0.50, 0.494, [-0.85, 1.56, 1.575], Math.PI],
   ];
   const oak = new THREE.MeshStandardMaterial({ color: 0xc9a46c, roughness: 0.6 });
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');

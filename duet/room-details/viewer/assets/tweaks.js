@@ -257,3 +257,11 @@ fix('desk tidy', () => {
   black.forEach((o, i) => put(o, -1.050 - (i % 2) * 0.004, -1.075 - i * 0.050));
   log('tidy', white.length, 'white', black.length, 'black');
 });
+
+// v24: the new seated character sits 14 cm further in, so pull the chair (and the hoodie draped on it) toward the desk
+fix('chair closer', () => {
+  for (const k of ['w2_chair', 'w2_hoodie']) {
+    const o = R.objs[k]; if (!o) throw new Error(k + ' missing');
+    o.position.z -= 0.14; o.updateMatrixWorld(true);
+  }
+});
