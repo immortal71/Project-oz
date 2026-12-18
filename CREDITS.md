@@ -55,8 +55,8 @@
 - Male_Adult_20 from the Microsoft Rocketbox avatar library, [MIT licence](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md):
   <https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_20>. Used for the seated character (v24, `duet/character-v24`), reposed for the desk.
   Licence text is in `duet/character-v24/LICENSE-Rocketbox.md`.
-- Pillars of Creation (M16, 1995, Hubble WFPC2), NASA, ESA, STScI, and J. Hester and P. Scowen (Arizona State University). NASA images are not copyrighted in the US:
-  <https://science.nasa.gov/asset/hubble/1995-hubble-wfpc2-image-of-m16>. Used as the framed print above the bed (v24).
+- Pillars of Creation (M16, 2014, Hubble WFC3/UVIS), NASA, ESA, and the Hubble Heritage Team (STScI/AURA). NASA images are not copyrighted in the US:
+  <https://science.nasa.gov/asset/hubble/2014-hubble-wfc3uvis-image-of-m16/>. Used as the framed print above the bed (v24). It replaced the 1995 WFPC2 image, whose black stepped corner looked like a printing fault.
 - Book covers on the wall shelf and the lanyard card are original typographic designs drawn for this room, not scans.
 
 Project logos on the laptop lid belong to their projects and are used only to show contributions.

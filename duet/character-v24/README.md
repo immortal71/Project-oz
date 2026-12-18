@@ -14,7 +14,7 @@ Merged into portfolio-3d on the owner's yes (18 Dec 2026). Not yet on the live v
   `../room-details/viewer/assets/tweaks.js`). Checked in Blender: no visible clipping into the desk, laptop or mouse, the
   lower back rests on the backrest, and the seat cushion sinks under the thighs by about 3 cm at its front edge.
 - **File:** `avatar_v24.glb`, a static mesh (no rig, no animation), about 21,000 vertices after one level of
-  smoothing, 2.9 MB. It is already in the viewer as `../room-details/viewer/models/figure3.glb.txt`
+  smoothing, 2.9 MB. It is already in the viewer as `../room-details/viewer/models/avatar_v24.glb.txt`
   (base64 of the same file), in the viewer's own placement for the seated figure.
 
 ## Whiteboard
@@ -40,9 +40,10 @@ Merged into portfolio-3d on the owner's yes (18 Dec 2026). Not yet on the live v
 
 ## Wall print
 
-- Hubble's Pillars of Creation (1995, WFPC2) hangs above the bed, facing the desk, in the same oak frame and mat
-  as the other prints (`../room-details/viewer/assets/prints.js`, image `art/print_pillars.webp`).
-  Credit: NASA, ESA, STScI, and J. Hester and P. Scowen (Arizona State University).
+- Hubble's Pillars of Creation (2014, WFC3/UVIS) hangs above the bed, facing the desk, in the same oak frame and mat
+  as the other prints (`../room-details/viewer/assets/prints.js`, image `art/print_pillars_2014.webp`).
+  It replaced the 1995 WFPC2 image, whose black stepped corner looked like a printing fault.
+  Credit: NASA, ESA, and the Hubble Heritage Team (STScI/AURA).
 
 ## Viewer snapshot
 
