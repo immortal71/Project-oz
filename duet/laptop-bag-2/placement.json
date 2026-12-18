@@ -1,0 +1,20 @@
+{
+  "file": "laptop_bag.glb",
+  "key": "bag",
+  "replaces": "school_bag.glb (the bag room.js places by the foot of the bed)",
+  "leans_on": "desk front right leg (desk at layout [-0.95, 1.29, 0], leg centre [-0.41, 1.05], outer face x = -0.385)",
+  "room_layout": {
+    "note": "Same coordinates as objects/room/layout.json and the place() helper in web/src/room.js: +Z up, metres, rot about Z in degrees",
+    "pos": [-0.183, 1.05, 0.0],
+    "rot_z_deg": 90
+  },
+  "three_js": {
+    "note": "World coordinates in web/viewer (Y up). B(x, y, z) = (x, z, -y)",
+    "position": [-0.183, 0.0, -1.05],
+    "rotation_y_deg": 90
+  },
+  "room_js_change": [
+    "NEW_FILES: bag: 'laptop_bag.glb'",
+    "placeNewModels: place('bag', gltfs.bag, [-0.183, 1.05, 0], 90);"
+  ]
+}
