@@ -52,6 +52,8 @@
   Licence text is in `duet/room-details/fonts/OFL-Liberation.txt`.
 - Water Bottle by Microsoft, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), from the Khronos glTF sample assets:
   <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle>. Used as the steel bottle on the desk (v23), with the printed logos repainted as plain steel.
+- Male_Adult_17 from the Microsoft Rocketbox avatar library, [MIT licence](https://github.com/microsoft/Microsoft-Rocketbox/blob/master/LICENSE.md):
+  <https://github.com/microsoft/Microsoft-Rocketbox>. Used for the seated character candidate on `duet/character`, reposed for the desk, with a brand logo removed from the hoodie. Licence text is in `duet/character/LICENSE-Rocketbox.md`.
 - Book covers on the wall shelf and the lanyard card are original typographic designs drawn for this room, not scans.
 
 Project logos on the laptop lid belong to their projects and are used only to show contributions.
