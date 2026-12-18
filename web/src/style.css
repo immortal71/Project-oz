@@ -6,8 +6,12 @@
   --muted: #9a958a;
   --amber: #e0a458;
   --teal: #0f6e56;
-  --serif: 'Literata', Georgia, serif;
-  --cond: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  /* duet/fonts option 1. --serif and --cond keep their old names so the rules below did not need renaming. */
+  --display: 'Archivo', 'Arial', sans-serif;
+  --body: 'Geist', system-ui, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, monospace;
+  --serif: var(--body);
+  --cond: var(--body);
   --step--1: 0.84rem;
   --step-0: 1rem;
   --step-1: 1.25rem;
@@ -119,3 +123,38 @@ body.pointer, body.pointer * { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .panel, .opening, #progress button i, #steps .step { transition: none; }
 }
+
+/* Hero: the room fills the first screen; the loader sits over it until the scene is ready */
+.hero { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.hero #loader { pointer-events: auto; }
+.hero #loader.done { pointer-events: none; }
+.loader-bar span { min-width: 2px; }
+
+/* Placeholder info box for a clicked object (the game-UI box from duet/ui-spec can replace it) */
+.infobox { position: fixed; z-index: 12; right: clamp(1rem, 6vw, 5rem); top: 50%; width: min(24rem, calc(100vw - 2rem)); max-height: 80vh; overflow: auto;
+  padding: 1.1rem 1.3rem 1rem; color: #eef0ea; font-family: var(--cond); line-height: 1.45;
+  background: rgba(22, 30, 46, .62); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(214, 222, 205, .22); border-radius: 10px; box-shadow: 0 18px 50px rgba(6, 8, 14, .35);
+  opacity: 0; transform: translate(10px, -50%); transition: opacity .22s ease, transform .22s ease; }
+.infobox.show { opacity: 1; transform: translate(0, -50%); }
+.infobox h2 { margin: 0 0 .45rem; font-size: 1.35rem; font-weight: 600; color: #fff; padding-bottom: .4rem; border-bottom: 1px solid rgba(156, 175, 136, .55); }
+.infobox p { margin: 0 0 .5rem; font-size: .98rem; color: #dfe3da; }
+.infobox nav { display: flex; flex-wrap: wrap; gap: 1rem; margin: .4rem 0 .2rem; }
+.infobox a { color: #fff; text-decoration-color: #9caf88; }
+.infobox-close { margin-top: .6rem; font: inherit; font-size: .9rem; color: #c9d2bd; background: none; border: 0; padding: 0; cursor: pointer; }
+body.day .infobox { background: rgba(251, 249, 245, .78); color: #1d2027; border-color: rgba(29, 32, 39, .12); }
+body.day .infobox h2 { color: #1d2027; }
+body.day .infobox p { color: #3b404a; }
+body.day .infobox a { color: #1d2027; }
+body.day .infobox-close { color: #5a6650; }
+@media (max-width: 720px) { .infobox, .infobox.show { top: auto; bottom: .75rem; right: .75rem; left: .75rem; width: auto; max-height: 55vh; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .infobox { transition: none; } }
+
+/* Type roles from duet/fonts: Archivo Expanded headings, Geist body, Geist Mono labels */
+.loader-line, .opening h1, .panel h2, .view-stub h2, .infobox h2 { font-family: var(--display); font-stretch: 118%; font-style: normal; letter-spacing: -0.015em; }
+.opening h1 { font-weight: 800; line-height: 1; }
+.panel h2, .view-stub h2 { font-weight: 700; }
+.infobox h2 { font-weight: 700; font-stretch: 125%; text-transform: uppercase; letter-spacing: .01em; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.loader-line { font-weight: 700; }
+.loader-num, #progress button, kbd, .scroll-cue, .infobox-close { font-family: var(--mono); font-size: .75rem; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.infobox { font-family: var(--body); }
