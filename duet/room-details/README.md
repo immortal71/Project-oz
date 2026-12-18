@@ -55,3 +55,21 @@ The scripts in `build/` read the previous model from the live build, draw the ne
 - Headphones: moved from hanging over the training chart to the monitor's left corner, angled, with cleaner plastic, pads and metal.
 - Sticky notes: the sheet had ended up on the window glass after a resize; three notes now sit on the wall left of the window, each with a slight curl, a lifted corner, paper grain and a soft shadow.
 - Renders are in `renders/v22/`.
+
+## v23 (Dec 18)
+
+Not yet on the live viewer. The files here are ready to publish as they are.
+
+- **Calendar:** `models/wall_calendar.glb`, made by `build/calendar_v23.py`. A clean December 2026 page with a large "12", red Sundays and the 16th circled. The old raised "2024" and leaf pattern in the normal map is flattened, and the page is matte.
+- **ID card:** the lanyard and student card on the brass hook are hidden (`live-patch/tweaks.js`, `fix('lanyard')`).
+- **Headphones:** moved right and down so they hang on the monitor's top-left corner instead of floating.
+- **Desk tidy:** the pen cup moved behind the board, right of the lamp, so it no longer touches the chessboard. Captured chess pieces now stand on the desk beside the board.
+- **USB-C cable:** plugs into the laptop's right side and runs over the notepad to the monitor pole.
+- **Steel bottle:** `models/v23_steel_bottle.glb`, placed by `live-patch/props.js` with a soft contact shadow.
+- **Outside view and poster:** unchanged. The poster above the bed is the existing photo print.
+
+`live-patch/` now holds every script the live viewer loads after the bundle (`tweaks.js`, `prints.js`, `desk.js`, `props.js`) and its `index.html`.
+
+### Full viewer snapshot (`viewer/`)
+
+`viewer/` is a runnable copy of the whole live viewer with the v23 fixes and the current live figure. Serve the folder with any static server (for example `python3 -m http.server`) and open `index.html`. Models are stored as base64 `.glb.txt`, the format the bundle loads. The new character is on the `duet/character` branch and is not in this snapshot.

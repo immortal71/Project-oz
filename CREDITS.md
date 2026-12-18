@@ -50,6 +50,8 @@
 - Liberation Serif 2.1.5 (Red Hat), [SIL Open Font License 1.1](https://openfontlicense.org):
   <https://github.com/liberationfonts/liberation-fonts>. Used for the serif text on the shelf book covers.
   Licence text is in `duet/room-details/fonts/OFL-Liberation.txt`.
+- Water Bottle by Microsoft, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), from the Khronos glTF sample assets:
+  <https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/WaterBottle>. Used as the steel bottle on the desk (v23), with the printed logos repainted as plain steel.
 - Book covers on the wall shelf and the lanyard card are original typographic designs drawn for this room, not scans.
 
 Project logos on the laptop lid belong to their projects and are used only to show contributions.

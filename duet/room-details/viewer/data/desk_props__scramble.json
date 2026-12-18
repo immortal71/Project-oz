@@ -1,0 +1,30 @@
+{
+ "scramble": "R' F2 B L2 F2 D2 F2 D2 L F R' D B' U D' B2 R2 U F2 U'",
+ "moves": [
+  "R'",
+  "F2",
+  "B",
+  "L2",
+  "F2",
+  "D2",
+  "F2",
+  "D2",
+  "L",
+  "F",
+  "R'",
+  "D",
+  "B'",
+  "U",
+  "D'",
+  "B2",
+  "R2",
+  "U",
+  "F2",
+  "U'"
+ ],
+ "notation": "WCA, clockwise as seen facing that face",
+ "axes": "cubie_x_y_z uses three.js/glTF axes: +x = R (red), +y = U (white), +z = F (green)",
+ "pivot": "rotate a layer about the cube centre = each cubie's own origin",
+ "layer_rule": "R:x=1 L:x=-1 U:y=1 D:y=-1 F:z=1 B:z=-1 (current positions, not home indices)",
+ "angles": "R,U,F = -90deg about +x,+y,+z; L,D,B = +90deg about +x,+y,+z; prime inverts; 2 = 180"
+}

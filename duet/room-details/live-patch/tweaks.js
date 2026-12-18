@@ -146,12 +146,13 @@ fix('pen', () => {
   const w = wp(pen); w.x -= 0.06; pen.parent.updateMatrixWorld(true); pen.position.copy(pen.parent.worldToLocal(w));
 });
 fix('usb-c cable', () => {
-  const pts = [[-0.957, 0.7565, -1.300], [-0.980, 0.7545, -1.345], [-0.975, 0.7535, -1.420], [-0.900, 0.7535, -1.490], [-0.790, 0.7535, -1.548], [-0.722, 0.757, -1.528], [-0.706, 0.80, -1.518], [-0.703, 0.95, -1.516]];
-  const geo = new T.Tube(curve(pts), 120, 0.0021, 8, false);
+  // v23: the laptop sits further left than when this was first drawn, so the old run hid under it; plug into the right side and lay the lead over the notepad to the monitor stand
+  const pts = [[-0.596, 0.7575, -1.214], [-0.578, 0.7650, -1.232], [-0.566, 0.7692, -1.300], [-0.580, 0.7692, -1.395], [-0.622, 0.7692, -1.455], [-0.648, 0.7660, -1.488], [-0.664, 0.7545, -1.503], [-0.688, 0.7545, -1.518], [-0.702, 0.762, -1.518], [-0.704, 0.80, -1.517], [-0.703, 0.95, -1.516]];
+  const geo = new T.Tube(curve(pts), 140, 0.0021, 8, false);
   const m = new T.Std({ color: 0x1b1b1d, roughness: 0.55 });
   const t = new T.Mesh(geo, m); t.castShadow = true; t.receiveShadow = true; scene.add(t);
-  const plug = new T.Mesh(new T.Cyl(0.0034, 0.0034, 0.022, 12), new T.Std({ color: 0x2a2a2c, roughness: 0.4, metalness: 0.2 }));
-  plug.rotation.set(Math.PI / 2, 0, 0.45); plug.position.set(-0.959, 0.7565, -1.293); scene.add(plug);
+  const plug = new T.Mesh(new T.Cyl(0.0034, 0.0034, 0.020, 12), new T.Std({ color: 0x2a2a2c, roughness: 0.4, metalness: 0.2 }));
+  plug.rotation.set(0, 0, Math.PI / 2); plug.position.set(-0.604, 0.7575, -1.213); scene.add(plug);
 });
 
 // R9: sharper textures; screens keep their own brightness (already 1.4 / 1.55)
@@ -164,32 +165,10 @@ fix('anisotropy + screens', () => {
   log('anisotropy set on', n, 'textures');
 });
 
-// R10c: a student lanyard on the empty brass hook
+// R10c (v23): the ID card lanyard is removed at the owner's ask; the brass hook stays empty
 fix('lanyard', () => {
   const tag = byName(R.objs.room, 'obj_room_pennant_tag'); if (tag) tag.visible = false;
-  const c = document.createElement('canvas'); c.width = 324; c.height = 516; const g = c.getContext('2d');
-  g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, 324, 516);
-  g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, 324, 128);
-  g.fillStyle = '#e9edf3'; g.font = '600 44px BarlowSB, sans-serif'; g.textAlign = 'center'; g.fillText('STUDENT', 162, 82);
-  g.fillStyle = '#c9ccd2'; g.fillRect(92, 158, 140, 170);
-  g.fillStyle = '#9aa0a8'; g.beginPath(); g.arc(162, 225, 38, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(162, 330, 66, 56, 0, Math.PI, 0); g.fill();
-  g.fillStyle = '#2b2b2b'; g.fillRect(56, 356, 212, 18); g.fillStyle = '#8a8a8a'; g.fillRect(84, 388, 156, 12);
-  g.fillStyle = '#111'; let x = 52; for (let i = 0; i < 46; i++) { const w = [2, 3, 5][(i * 7) % 3]; if (i % 4 !== 3) g.fillRect(x, 428, w, 52); x += w + 2; if (x > 270) break; }
-  g.fillStyle = '#e9edf3'; g.fillRect(132, 16, 60, 12);
-  const tex = new T.CanvasTex(c); tex.colorSpace = 'srgb'; tex.anisotropy = 16;
-  // the card goes up at once; its title is redrawn when the font arrives
-  new FontFace('BarlowSB', 'url(./fonts/Barlow-SemiBold.ttf)').load().then(f => { document.fonts.add(f); g.fillStyle = '#1f3a5f'; g.fillRect(0, 30, 324, 98); g.fillStyle = '#e9edf3'; g.font = '600 44px BarlowSB, sans-serif'; g.fillText('STUDENT', 162, 82); tex.needsUpdate = true; }).catch(() => {});
-  const card = new T.Mesh(new T.Plane(0.054, 0.086), new T.Phys({ map: tex, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.15 }));
-  card.position.set(-1.426, 1.612, -1.5885); card.rotation.z = 0.04; card.castShadow = true; card.receiveShadow = true; scene.add(card);
-  const strap = new T.Std({ color: 0x1f3a5f, roughness: 0.8 });
-  for (const s of [-1, 1]) {
-    const pts = [[-1.420 + s * 0.004, 1.822, -1.552], [-1.420 + s * 0.006, 1.80, -1.561], [-1.423 + s * 0.006, 1.74, -1.574], [-1.425 + s * 0.003, 1.68, -1.584], [-1.426, 1.662, -1.587]];
-    const tb = new T.Mesh(new T.Tube(curve(pts), 40, 0.0022, 6, false), strap); tb.castShadow = true; scene.add(tb);
-  }
-  const top = new T.Mesh(new T.Tube(curve([[-1.416, 1.822, -1.552], [-1.420, 1.827, -1.550], [-1.424, 1.822, -1.552]]), 12, 0.0022, 6, false), strap); scene.add(top);
-  const clip = new T.Mesh(new T.Cyl(0.004, 0.004, 0.012, 10), new T.Std({ color: 0xb8b8bc, metalness: 0.9, roughness: 0.3 })); clip.position.set(-1.426, 1.657, -1.5875); scene.add(clip);
-  // soft wall shadow behind the card
-  const sh = new T.Mesh(new T.Plane(0.07, 0.10), shadowMat(0.3, 0.45)); sh.position.set(-1.424, 1.606, -1.5992); sh.renderOrder = 2; scene.add(sh);
+  findAll(R.objs.room, o => o.isMesh && mats(o).some(m => m.name === 'M_room_pennant_tag' || m.name === 'M_room_pennant_twine')).forEach(o => { o.visible = false; });
 });
 
 // R10d: trim the telescope sliver at the right edge of the default view
@@ -251,7 +230,7 @@ fix('whiteboard light', () => {
 // R12b: headphones hung straight down over the training chart; move them to the monitor's left corner, angled, so the screen shows, and give the plastic, pads and sliders a cleaner finish
 fix('headphones', () => {
   const h = R.objs.w2_headphones; if (!h) throw new Error('headphones not found');
-  h.position.x = -1.118; h.userData.shifted = true; h.rotation.y = -0.44;
+  h.position.x = -1.078; h.position.y -= 0.006; h.userData.shifted = true; h.rotation.y = -0.44;
   findAll(h, o => o.isMesh).forEach(o => { o.castShadow = true; mats(o).forEach(m => {
     if (m.userData.v22) return; m.userData.v22 = 1;
     if (m.name === 'hp2_plastico' || m.name === 'hp2_negro') { m.roughness = 0.38; m.metalness = 0; }
@@ -259,4 +238,22 @@ fix('headphones', () => {
     if (m.name === 'hp2_dorado' || m.name === 'hp2_masdorado') { m.metalness = 1; m.roughness = 0.28; }
     m.needsUpdate = true;
   }); });
+});
+
+// v23: pen cup off the chessboard, captured pieces stood up on the desk instead of hanging off its edge or under the laptop
+fix('desk tidy', () => {
+  const TH = window.__v.THREE; const B = o => new TH.Box3().setFromObject(o);
+  const put = (o, x, z, top = 0.7506) => { o.updateMatrixWorld(true); const b = B(o); const c = b.getCenter(new T.Vec3());
+    const w = o.parent.worldToLocal(new T.Vec3(x - c.x, top - b.min.y, z - c.z).add(o.getWorldPosition(new T.Vec3())));
+    o.position.copy(w); o.updateMatrixWorld(true); };
+  const cup = R.objs.pencup; if (!cup) throw new Error('pen cup not found');
+  put(cup, -1.200, -1.548);
+  const cap = []; R.objs.chess.traverse(o => { if (/^captured_\d+_/.test(o.name) && o.visible) cap.push(o); });
+  const white = cap.filter(o => /_w/.test(o.name)), black = cap.filter(o => /_b/.test(o.name));
+  white.forEach(o => { o.rotation.x = 0; o.rotation.z = 0; });
+  black.forEach(o => { o.rotation.x = 0; o.rotation.z = 0; });
+  const wSlots = [[-1.318, -1.478], [-1.300, -1.528], [-1.336, -1.560]];
+  white.forEach((o, i) => put(o, ...(wSlots[i] || wSlots[wSlots.length - 1])));
+  black.forEach((o, i) => put(o, -1.050 - (i % 2) * 0.004, -1.075 - i * 0.050));
+  log('tidy', white.length, 'white', black.length, 'black');
 });
