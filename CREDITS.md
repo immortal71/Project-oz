@@ -22,6 +22,8 @@
   Modified: two short runs cut from the set, rescaled.
 - **Backpack** by irovetskiy. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/backpack-82c13f3487f84657bff6ae9a028eec49>.
+- **Navy laptop backpack** based on "Large Backpack - White Texture (Mockup)" by kanesk06 (modified). Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Source: <https://sketchfab.com/3d-models/large-backpack-white-texture-mockup-52cf030883e74170b47cd64f349aa7ce>.
   Modified: rescaled, retinted charcoal.
 - **Calendar Wall - 3MB** by Mehdi Shahsavan. Licence: [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   Source: <https://sketchfab.com/3d-models/calendar-wall-3mb-03df12d6917a406da7a2b3ee333faba6>.
