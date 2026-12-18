@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Info box demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="infobox.css">
+<style>
+  /* Demo page only. The stand-in "room" is a gradient; the real site puts the
+     three.js canvas here. */
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: #e9e0cd;
+    background:
+      radial-gradient(60% 55% at 28% 62%, rgba(224, 164, 88, 0.32), transparent 70%),
+      radial-gradient(45% 40% at 78% 30%, rgba(157, 176, 143, 0.18), transparent 70%),
+      linear-gradient(180deg, #1b2638 0%, #121a27 55%, #2a2119 100%);
+    overflow: hidden;
+  }
+  .scene { position: fixed; inset: 0; }
+  .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(180deg, rgba(181, 129, 79, 0.18), rgba(181, 129, 79, 0.05)); border-top: 1px solid rgba(233, 224, 205, 0.06); }
+  /* The real site moves the camera so the clicked object sits on the side
+     away from the card. Here the points simply stay clear of it. */
+  .hotspot {
+    position: absolute;
+    left: var(--x); top: var(--y);
+    width: 44px; height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    border: 1px solid rgba(233, 224, 205, 0.55);
+    background: rgba(18, 26, 39, 0.45);
+    color: #e9e0cd;
+    cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .hotspot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #e9e0cd; }
+  .hotspot::after {
+    content: attr(data-label);
+    position: absolute; top: 50px; white-space: nowrap;
+    font: 500 0.72rem/1 'Geist Mono', ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #a7a297;
+  }
+  .hotspot[aria-expanded='true'] { border-color: #b5814f; }
+  .hotspot[aria-expanded='true']::before { background: #b5814f; }
+  .hotspot[data-visited]::before { background: #9db08f; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hotspot { animation: ring 2.4s ease-out infinite; }
+    @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(233, 224, 205, 0.28); } 70%, 100% { box-shadow: 0 0 0 14px rgba(233, 224, 205, 0); } }
+  }
+  @media (max-width: 640px) { .hotspot { top: var(--my); } .hotspot:nth-of-type(odd) { left: 30%; } .hotspot:nth-of-type(even) { left: 70%; } .note { display: none; } }
+  .note { position: fixed; left: 1rem; top: 1rem; max-width: 22rem; margin: 0; font-size: 0.8rem; color: #a7a297; }
+  .note b { color: #e9e0cd; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="scene" aria-label="Room">
+    <div class="floor"></div>
+    <button class="hotspot" style="--x:34%; --y:58%; --my:26%" data-id="laptop" data-label="Laptop"></button>
+    <button class="hotspot" style="--x:45%; --y:68%; --my:34%" data-id="chess" data-label="Chessboard"></button>
+    <button class="hotspot" style="--x:60%; --y:30%; --my:10%" data-id="telescope" data-label="Telescope"></button>
+    <button class="hotspot" style="--x:62%; --y:56%; --my:16%" data-id="bike" data-label="Bike"></button>
+  </div>
+  <p class="note"><b>Info box demo.</b> Click a point. Esc or the cross closes it. Clicking another point swaps the card.</p>
+
+<script type="module">
+  import { createInfoBox } from './infobox.js';
+
+  // Text taken from CONTENT.md in the repo root. Nothing here is new.
+  const ITEMS = {
+    laptop: {
+      id: 'laptop',
+      kicker: 'Project 01',
+      title: 'OpenOncology',
+      tagline: 'Open-source precision oncology: sequencing data in, ranked targeted therapies out.',
+      stats: [
+        { label: 'Hit@3, 215-case holdout', value: '0.975' },
+        { label: 'MRR', value: '0.946' },
+        { label: 'Preprint', value: 'Research Square' },
+      ],
+      cta: { label: 'Open project', href: 'https://oncopurpose.com' },
+    },
+    chess: {
+      id: 'chess',
+      kicker: 'Problem solving',
+      title: 'Chess',
+      tagline: 'Levitsky v Marshall, Breslau 1912, the moment of 23...Qg3!!',
+      stats: [
+        { label: 'chess.com peak', value: '~2200' },
+        { label: 'School chess club', value: 'Founder' },
+      ],
+      cta: { label: 'Play the move' },
+    },
+    telescope: {
+      id: 'telescope',
+      kicker: 'Astronomy',
+      title: 'Telescope',
+      tagline: 'A constellation that turns out to be a drug molecule docking into KRAS G12C.',
+      stats: [
+        { label: 'NASO national competition', value: 'Finalist 2025' },
+        { label: 'Molecule', value: 'Sotorasib' },
+      ],
+      cta: { label: 'Open star view' },
+    },
+    bike: {
+      id: 'bike',
+      kicker: 'Endurance',
+      title: 'Bike',
+      tagline: 'Boxing, running, and training for a triathlon.',
+      stats: [
+        { label: '5K', value: '< 25 min' },
+        { label: '10K', value: '48-50 min' },
+        { label: 'Next', value: 'Triathlon' },
+      ],
+      cta: { label: 'See training' },
+    },
+  };
+
+  const spots = [...document.querySelectorAll('.hotspot')];
+  const box = createInfoBox({
+    onCta: (item) => console.log('cta', item.id),
+    onClose: () => spots.forEach((s) => s.setAttribute('aria-expanded', 'false')),
+  });
+
+  for (const s of spots) {
+    s.setAttribute('aria-expanded', 'false');
+    s.setAttribute('aria-controls', box.el.id);
+    s.setAttribute('aria-label', `Open ${s.dataset.label}`);
+    s.addEventListener('click', () => {
+      const item = ITEMS[s.dataset.id];
+      if (box.isOpen && box.current?.id === item.id) { box.close(); return; }
+      spots.forEach((o) => o.setAttribute('aria-expanded', String(o === s)));
+      s.dataset.visited = '';
+      // Object on the left half of the screen: card on the right, and the other way round.
+      const side = s.getBoundingClientRect().left < innerWidth / 2 ? 'right' : 'left';
+      box.open(item, { side });
+    });
+  }
+</script>
+</body>
+</html>

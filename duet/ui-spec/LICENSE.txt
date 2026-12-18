@@ -1,0 +1,14 @@
+Info box spec and demo (duet/ui-spec)
+
+Author: Aashish Kharel (GitHub: immortal71)
+Source: this repository, folder duet/ui-spec
+Licence: same terms as the rest of this repository, as set by the owner.
+
+Every file in this folder is original work made for this project:
+  ui-spec.md, infobox.css, infobox.js, infobox.html, README.md,
+  preview-desktop.png, preview-desktop-left.png, preview-mobile.png
+The previews are screenshots of infobox.html. No images, icons, fonts or code
+from third parties are included. The close icon is a two-line inline SVG
+written by hand. The demo page loads Archivo (Omnibus-Type), Geist and Geist Mono (Vercel)
+from Google Fonts, all under the SIL Open Font License 1.1; no font files are
+redistributed here.
