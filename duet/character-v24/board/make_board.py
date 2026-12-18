@@ -1,4 +1,4 @@
-# New whiteboard writing for the room: OpenOncology to-do list and pipeline, black marker only.
+# New whiteboard writing for the room: to-do list and this week's progress, black marker only.
 import sys, math, random, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from scipy import ndimage as ndi
@@ -9,7 +9,7 @@ im = Image.open(SRC).convert('RGB'); W, H = im.size; a = np.asarray(im).astype(n
 bg = np.stack([ndi.grey_closing(a[..., c], size=(31, 31)) for c in range(3)], -1)
 bg = np.stack([ndi.gaussian_filter(bg[..., c], 16) for c in range(3)], -1)
 ghost = np.clip(bg - a, 0, None)
-base = bg - ghost * 0.012 + np.random.normal(0, 1.0, a.shape)
+base = bg - ghost * 0.0 + np.random.normal(0, 1.0, a.shape)
 base = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 INK = (24, 25, 30)
 K = 2; layer = Image.new('RGBA', (W * K, H * K), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
@@ -23,12 +23,23 @@ def line(pts, w=6, amp=1.0, alpha=235):
 def seg(p0, p1, n=24, sag=0.0):
     return [(p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t + sag * math.sin(math.pi * t)) for t in np.linspace(0, 1, n)]
 def text(s, xy, size, font='Kalam-Bold.ttf', rot=0.0, sp=0.06, alpha=238):
-    f = ImageFont.truetype(FONTS + font, int(size * K))
-    tmp = Image.new('RGBA', (int(size * K * len(s) * (0.85 + sp)) + 300, int(size * K * 2.4)), (0, 0, 0, 0))
-    td = ImageDraw.Draw(tmp); x = 100; base_y = int(size * K * 1.5)
-    for ch in s:
-        td.text((x, base_y + random.uniform(-1.2, 1.2) * K), ch, font=f, fill=INK + (alpha,), anchor='ls')
-        x += f.getlength(ch) + sp * size * K
+    fonts = {}
+    def F(sz):
+        if sz not in fonts: fonts[sz] = ImageFont.truetype(FONTS + font, sz)
+        return fonts[sz]
+    tmp = Image.new('RGBA', (int(size * K * len(s) * (0.95 + sp)) + 300, int(size * K * 2.6)), (0, 0, 0, 0))
+    x = 100; base_y = int(size * K * 1.5)
+    drift = random.uniform(-0.035, 0.035); ph = random.random() * 6
+    for i, ch in enumerate(s):
+        sz = int(size * K * random.uniform(0.9, 1.1)); f = F(sz)
+        cw = f.getlength(ch)
+        if ch != ' ':
+            c = Image.new('RGBA', (int(cw) + sz, sz * 2), (0, 0, 0, 0))
+            ImageDraw.Draw(c).text((sz // 2, int(sz * 1.4)), ch, font=f, fill=INK + (alpha,), anchor='ls')
+            c = c.rotate(random.uniform(-5, 5), resample=Image.BICUBIC, center=(sz // 2 + cw / 2, int(sz * 1.2)))
+            yy = base_y + (x - 100) * drift + math.sin(i * 0.45 + ph) * size * K * 0.035 + random.uniform(-2.5, 2.5) * K
+            tmp.alpha_composite(c, (int(x - sz // 2), int(yy - sz * 1.4)))
+        x += cw + sp * size * K * random.uniform(0.6, 1.4)
     tmp = tmp.rotate(rot, resample=Image.BICUBIC, center=(100, base_y))
     layer.alpha_composite(tmp, (int(xy[0] * K) - 100, int(xy[1] * K) - base_y))
     return (x - 100) / K   # width in board px
@@ -59,29 +70,44 @@ for i, (s, done) in enumerate(items):
         line([(bx + 8, by + 22), (bx + 20, by + 38), (bx + 52, by - 10)], 6, 0.3)          # tick
         line(seg((bx + 70, y - 20 + wob), (bx + 82 + tw + 12, y - 24 - wob), 30, random.uniform(-3, 3)), 5.5, 1.4)  # crossed out
     y += 138
-# ---------------- right: OpenOncology pipeline
-ow = text('OpenOncology', (1165, 180), 96, rot=-0.5, sp=0.07)
-line(seg((1160, 214), (1165 + ow + 10, 208), 30, 2), 6, 1.0)
-line(seg((1175, 230), (1165 + ow - 20, 226), 30, 2), 4, 1.0)
-cx = 1440
-steps = ['tumour DNA', 'variants', 'ranked drugs', 'matched trials']
-yb = 330
-for i, s in enumerate(steps):
-    f = ImageFont.truetype(FONTS + R, 58); tw = f.getlength(s) * 1.05
-    x0, x1, y0, y1 = cx - tw / 2 - 30, cx + tw / 2 + 30, yb - 62, yb + 26
-    line([(x0, y0), (x1, y0 + 2), (x1 + 2, y1), (x0 - 1, y1 - 1), (x0, y0)], 4.5, 0.6)
-    text(s, (cx - tw / 2, yb), 58, R, sp=0.05)
-    if i < len(steps) - 1: arrow_down(cx, y1 + 10, y1 + 70)
-    yb += 170
-text('Hit@3 = 0.975', (1665, 640), 44, R, rot=-1.5)
-text('215 test cases', (1665, 700), 44, R, rot=-1.5)
-# ---------------- bottom right: the reason
-qx, qy = 1120, 1135
-text('Precision oncology', (qx + 30, qy + 70), 64, rot=-0.6)
-text("shouldn't depend on", (qx + 30, qy + 160), 64, rot=-0.6)
-ww = text("where you're born.", (qx + 30, qy + 250), 64, rot=-0.6)
-line(seg((qx + 30, qy + 270), (qx + 30 + ww, qy + 262), 30, 3), 5, 1.2)
-line([(qx, qy - 10), (1960, qy - 6), (1962, qy + 310), (qx - 2, qy + 306), (qx, qy - 10)], 4.5, 0.8)
+# ---------------- right: this week's progress, scribbled
+hw = text('OpenOncology - this week', (1150, 178), 60, rot=-0.8, sp=0.04)
+line(seg((1145, 222), (1150 + hw - 30, 212), 30, 4), 5.5, 1.6)
+prog = [
+    ('holdout set up to 215 cases', True),
+    ('results reproducible now', True),
+    ('new site live', True),
+    ('backend on Render', False),
+    ('launch video script', False),
+]
+y = 330
+for s_, done in prog:
+    x0 = 1160 + random.uniform(-6, 6)
+    line([(x0, y - 22), (x0 + 12, y - 20)], 6, 0.2)          # dash bullet
+    tw = text(s_, (x0 + 36, y + random.uniform(-4, 4)), 56, R, rot=random.uniform(-1.4, 1.0), sp=0.05)
+    if done:
+        tx = x0 + 36 + tw + 26
+        line([(tx, y - 26), (tx + 12, y - 8), (tx + 40, y - 52)], 6, 0.3)   # tick
+    y += 104 + random.uniform(-8, 8)
+# arrow pointing at the unfinished backend line
+line(seg((1880, 690), (1770, 652), 14, -10), 5, 1.0)
+for d_ in ((24, -6), (8, 24)): line([(1770, 652), (1770 + d_[0], 652 + d_[1])], 5, 0.2)
+text('half way', (1800, 735), 46, R, rot=-6)
+# rough progress bar + tally
+bx0, by0, bx1, by1 = 1165, 900, 1580, 975
+line([(bx0, by0), (bx1, by0 + 5), (bx1 + 3, by1), (bx0 - 2, by1 - 3), (bx0, by0)], 5, 1.1)
+fill = bx0 + (bx1 - bx0) * 0.6
+xh = bx0 + 10
+while xh < fill - 20:
+    line([(xh, by1 - 8 + random.uniform(-4, 3)), (xh + random.uniform(22, 36), by0 + 8 + random.uniform(-3, 4))], 4, 0.3)
+    xh += random.uniform(18, 30)
+line(seg((fill, by0 - 4), (fill + 3, by1 + 4), 6), 5, 0.4)
+text('3 of 5 done', (1615, 960), 56, rot=-1.5)
+# next up, with an underline
+text('next:', (1165, 1140), 64, rot=-0.5)
+nw = text('get oncologists to try it', (1340, 1142), 58, R, rot=-1.2)
+line(seg((1335, 1164), (1340 + nw, 1180), 30, 4), 5, 1.4)
+text('+ YC update', (1340, 1275), 56, R, rot=0.8)
 layer = layer.resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.6))
 res = base.convert('RGBA'); res.alpha_composite(layer); res.convert('RGB').save(OUT)
 print('saved', OUT)

@@ -1,8 +1,8 @@
-import bpy, sys, math, json
+import bpy, sys, math, json, os
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
-sys.path.insert(0,'./work'); import scene
-CFG = json.loads(open('work/c20/cfg.json').read())
+sys.path.insert(0,'work'); import scene
+CFG = json.loads(open(os.environ.get('CFG_PATH','work/c20/cfg.json')).read())
 FBX = CFG['fbx']
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 PROPS = scene.load_props()
