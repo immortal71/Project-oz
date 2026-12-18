@@ -1,0 +1,436 @@
+{
+  "coords": "Blender world, +Z up, metres. three.js: B(x,y,z) = Vector3(x, z, -y).",
+  "ease": "cubic in-out, as ease() in web/viewer/viewer.js",
+  "reduced_motion": "cut to the shot, skip the reveal",
+  "core": [
+    {
+      "key": "projects",
+      "section": "Projects",
+      "object": "laptop",
+      "meshes": [
+        "laptop screen"
+      ],
+      "hover": "Open the main project",
+      "camera": {
+        "target": [
+          -0.7,
+          1.36,
+          0.86
+        ],
+        "cam": [
+          -0.7,
+          0.92,
+          1.1
+        ],
+        "distance_m": 0.5,
+        "fov": 42,
+        "duration_s": 1.4
+      },
+      "content_key": "screen",
+      "reveal": "screen_power_up",
+      "side": "right"
+    },
+    {
+      "key": "research",
+      "section": "Research",
+      "object": "notebook",
+      "meshes": [
+        "research_notebook.glb"
+      ],
+      "hover": "What the notebook found",
+      "camera": {
+        "target": [
+          -0.5,
+          1.47,
+          0.755
+        ],
+        "cam": [
+          -0.5,
+          1.17,
+          1.13
+        ],
+        "distance_m": 0.48,
+        "fov": 34,
+        "duration_s": 1.4
+      },
+      "content_key": "jar",
+      "reveal": "page_lift",
+      "side": "right"
+    },
+    {
+      "key": "problem_solving",
+      "section": "Problem solving",
+      "object": "chess",
+      "meshes": [
+        "chess.glb"
+      ],
+      "hover": "Play the winning move",
+      "camera": {
+        "target": [
+          -1.3,
+          1.21,
+          0.77
+        ],
+        "cam": [
+          -1.0,
+          0.82,
+          1.2
+        ],
+        "distance_m": 0.65,
+        "fov": 42,
+        "duration_s": 1.3
+      },
+      "content_key": "chess",
+      "reveal": "queen_move_then_glint"
+    },
+    {
+      "key": "learning",
+      "section": "Learning",
+      "object": "whiteboard",
+      "meshes": [
+        "whiteboard.glb"
+      ],
+      "hover": "Maths in progress",
+      "camera": {
+        "target": [
+          -1.8,
+          0.3,
+          1.35
+        ],
+        "cam": [
+          0.4,
+          0.28,
+          1.42
+        ],
+        "distance_m": 2.2,
+        "fov": 44,
+        "duration_s": 1.6,
+        "via": [
+          [
+            -0.4,
+            0.45,
+            1.55
+          ]
+        ]
+      },
+      "content_key": "whiteboard",
+      "reveal": "marker_draw_in"
+    },
+    {
+      "key": "reading",
+      "section": "Reading",
+      "object": "bookshelf",
+      "meshes": [
+        "bookshelf.glb",
+        "shelf_books_a.glb",
+        "shelf_books_b.glb"
+      ],
+      "hover": "2,000 books and counting",
+      "camera": {
+        "target": [
+          1.45,
+          1.5,
+          0.92
+        ],
+        "cam": [
+          1.25,
+          0.15,
+          1.2
+        ],
+        "distance_m": 1.39,
+        "fov": 55,
+        "duration_s": 1.4
+      },
+      "content_key": "bookshelf",
+      "reveal": "notebooks_slide_out"
+    },
+    {
+      "key": "discipline",
+      "section": "Discipline / About",
+      "object": "wardrobe",
+      "meshes": [
+        "door_L",
+        "door_R",
+        "obj_dresser_glove_L",
+        "obj_dresser_glove_R",
+        "obj_dresser_handwrap_1",
+        "obj_dresser_handwrap_2"
+      ],
+      "hover": "Open the training wardrobe",
+      "camera": {
+        "target": [
+          2.175,
+          0.395,
+          0.8
+        ],
+        "cam": [
+          1.15,
+          0.4,
+          1.15
+        ],
+        "distance_m": 1.08,
+        "fov": 50,
+        "duration_s": 1.5
+      },
+      "content_key": "wardrobe",
+      "reveal": "wardrobe_doors_open"
+    },
+    {
+      "key": "achievements",
+      "section": "Achievements",
+      "object": "wardrobe",
+      "meshes": [
+        "obj_dresser_medal",
+        "obj_dresser_medal_relief",
+        "obj_dresser_ribbon_0",
+        "obj_dresser_ribbon_1"
+      ],
+      "hover": "The medal on the hook",
+      "camera": {
+        "target": [
+          2.43,
+          0.88,
+          1.42
+        ],
+        "cam": [
+          1.35,
+          0.72,
+          1.5
+        ],
+        "distance_m": 1.09,
+        "fov": 44,
+        "duration_s": 1.2
+      },
+      "content_key": null,
+      "reveal": "medal_swing",
+      "requires": "discipline"
+    },
+    {
+      "key": "contact",
+      "section": "Contact",
+      "object": "envelope",
+      "meshes": [
+        "obj_envelope_body",
+        "obj_envelope_flap",
+        "obj_envelope_seal"
+      ],
+      "hover": "Open the letter",
+      "camera": {
+        "target": [
+          -0.45,
+          1.3,
+          0.77
+        ],
+        "cam": [
+          -0.38,
+          0.95,
+          1.12
+        ],
+        "distance_m": 0.5,
+        "fov": 38,
+        "duration_s": 1.3
+      },
+      "content_key": null,
+      "reveal": "flap_open_card_rise"
+    }
+  ],
+  "secondary": [
+    {
+      "key": "open_source",
+      "object": "laptop",
+      "meshes": [
+        "laptop lid stickers"
+      ],
+      "hover": "Stickers from open source",
+      "camera": {
+        "target": [
+          -0.82,
+          1.22,
+          0.86
+        ],
+        "cam": [
+          -0.66,
+          1.58,
+          0.84
+        ],
+        "distance_m": 0.39,
+        "fov": 46,
+        "duration_s": 1.4
+      },
+      "content_key": "lid",
+      "reveal": "sticker_pulse"
+    },
+    {
+      "key": "astronomy",
+      "object": "telescope",
+      "meshes": [
+        "telescope.glb"
+      ],
+      "hover": "Click to look up",
+      "camera": {
+        "target": [
+          0.3,
+          1.6,
+          1.3
+        ],
+        "cam": [
+          0.3,
+          -0.35,
+          1.35
+        ],
+        "distance_m": 1.95,
+        "fov": 50,
+        "duration_s": 1.4
+      },
+      "content_key": "telescope",
+      "reveal": "push_into_star_view"
+    },
+    {
+      "key": "future",
+      "object": "window",
+      "meshes": [
+        "obj_room_sash_L",
+        "obj_room_sash_R",
+        "obj_room_window_frame"
+      ],
+      "hover": "Click to open it",
+      "camera": {
+        "target": [
+          0.3,
+          1.6,
+          1.5
+        ],
+        "cam": [
+          0.3,
+          0.25,
+          1.45
+        ],
+        "distance_m": 1.35,
+        "fov": 48,
+        "duration_s": 1.4
+      },
+      "content_key": "DISTRICT",
+      "reveal": "sashes_open_push_into_city"
+    },
+    {
+      "key": "past",
+      "object": "stairs",
+      "meshes": [
+        "step_01..step_10"
+      ],
+      "hover": "Walk down the past",
+      "camera": {
+        "target": [
+          0.55,
+          -2.1,
+          -0.35
+        ],
+        "cam": [
+          2.7,
+          -2.5,
+          0.35
+        ],
+        "distance_m": 2.3,
+        "fov": 50,
+        "duration_s": 1.6,
+        "via": [
+          [
+            2.6,
+            -4.6,
+            2.0
+          ]
+        ]
+      },
+      "content_key": "STEPS",
+      "reveal": "step_labels"
+    },
+    {
+      "key": "cube",
+      "object": "cube",
+      "meshes": [
+        "rubiks_cube.glb"
+      ],
+      "hover": "Scramble it",
+      "camera": {
+        "target": [
+          -1.02,
+          1.42,
+          0.79
+        ],
+        "cam": [
+          -0.86,
+          1.14,
+          0.93
+        ],
+        "distance_m": 0.35,
+        "fov": 36,
+        "duration_s": 1.2
+      },
+      "content_key": "cube",
+      "reveal": "one_face_turn"
+    },
+    {
+      "key": "triathlon",
+      "object": "bike",
+      "meshes": [
+        "road_bike.glb"
+      ],
+      "hover": "Swim, bike, run",
+      "camera": {
+        "target": [
+          2.2,
+          -0.74,
+          0.6
+        ],
+        "cam": [
+          0.55,
+          -0.4,
+          1.2
+        ],
+        "distance_m": 1.79,
+        "fov": 52,
+        "duration_s": 1.4
+      },
+      "content_key": "bike",
+      "reveal": "wheel_quarter_turn"
+    },
+    {
+      "key": "blog",
+      "object": "notes",
+      "meshes": [
+        "obj_notes_note0",
+        "obj_notes_note1",
+        "obj_notes_note2"
+      ],
+      "hover": "Notes, more soon",
+      "camera": {
+        "target": [
+          -0.62,
+          1.02,
+          0.75
+        ],
+        "cam": [
+          -0.55,
+          0.78,
+          1.05
+        ],
+        "distance_m": 0.39,
+        "fov": 40,
+        "duration_s": 1.2
+      },
+      "content_key": "soon",
+      "reveal": "note_corner_lift"
+    },
+    {
+      "key": "flybrain",
+      "object": "fly",
+      "meshes": [
+        "fly"
+      ],
+      "hover": "Catch it",
+      "camera": null,
+      "content_key": "FLY",
+      "reveal": null
+    }
+  ]
+}
