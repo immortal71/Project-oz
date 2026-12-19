@@ -5,7 +5,7 @@ const { params } = R;
 const log = (...a) => console.warn('polish', ...a);
 const fix = (name, f) => { try { f(); log('ok', name); } catch (e) { log('FAIL', name, e && e.message); } };
 
-// v24: seat tilt. He leans forward with his thighs sloping down to the knees, but the seat cushion was flat,
+// v24: seat tilt (now off by default: v24b lowered his hips onto a level seat instead). He leans forward with his thighs sloping down to the knees, but the seat cushion was flat,
 // so his thighs sank into its front edge while the back of the cushion sat open behind him, which read as
 // perching on the tip. Like a task chair's forward-tilt lock, the seat (cushion and its pan) now tips forward
 // a few degrees about a hinge under his seat bones; the base, gas lift, backrest and the grey hoodie stay put
@@ -48,6 +48,11 @@ fix('chair seat tilt', () => {
     }
   };
   window.__seatTilt = set;
-  const deg = num('ctilt', 9);
+  // v24b: he now sits lower and back on a level seat; the chair (with the hoodie on it) slides 1 cm toward the desk
+  // so the backrest is a little closer behind him. ?cz= metres.
+  const cz = num('cz', -0.01);
+  if (cz) for (const k of ['w2_chair', 'w2_hoodie']) { const o = R.objs[k]; if (o) o.position.z += cz; }
+  chair.updateMatrixWorld(true);
+  const deg = num('ctilt', 0);
   if (deg !== 0) set(deg, num('cpz', -0.74), num('cdy', 0));
 });

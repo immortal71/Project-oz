@@ -87,14 +87,15 @@ if (THREE && !params.get('posters_off') && !params.get('prints')) {
     const pic = picOf(g); const { width: w, height: h } = pic.geometry.parameters; const pcol = pic.material.color.getHex();
     const [tex, nu] = clear(g);
     const z0 = -wallGap(g) + 0.0004; // wall surface in local z (+0.4 mm)
-    // paper surface offset from the wall: taped corners flat, edges lift a touch, bottom edge curls out slightly
+    // paper surface offset from the wall: flat sheet, sharp corners, sub-millimetre waviness
     const paperZ = (x, y) => {
       const u = x / (w / 2), v = y / (h / 2), au = Math.abs(u), av = Math.abs(v);
       const pin = Math.exp(-((1 - au) ** 2 + (1 - av) ** 2) / 0.035);
       const edge = Math.max(au, av) ** 5;
       const curl = v < -0.6 ? ((-v - 0.6) / 0.4) ** 2 : 0;
       const wave = Math.sin(2.1 * u + 0.7) * Math.sin(1.6 * v + 0.3);
-      return 0.0009 + (0.0016 * edge + 0.0022 * curl + 0.0004 * wave + 0.0004) * (1 - pin);
+      // a printed sheet lies flat: square corners, only a faint paper waviness between the tapes
+      return 0.0006 + 0.00025 * (wave + 1) * (1 - pin) + 0 * (edge + curl);
     };
     const geo = new THREE.PlaneGeometry(w, h, 48, 48); const P = geo.attributes.position;
     for (let i = 0; i < P.count; i++) P.setZ(i, paperZ(P.getX(i), P.getY(i)));
@@ -102,7 +103,7 @@ if (THREE && !params.get('posters_off') && !params.get('prints')) {
     const paper = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: pcol, roughness: 0.62, metalness: 0, envMapIntensity: 0.5 }));
     paper.position.z = z0; nu.add(paper); envUsers.push(paper.material);
     // shadows: tight contact shadow + faint wider one, both just below the paper
-    const c1 = softShadow(w, h, 0.03, 0.004, 0.42); c1.position.set(0, -0.0025, z0 + 0.0002); nu.add(c1);
+    const c1 = softShadow(w, h, 0.03, 0.002, 0.30); c1.position.set(0, -0.0025, z0 + 0.0002); nu.add(c1);
     const c2 = softShadow(w, h, 0.06, 0.018, 0.16); c2.position.set(0.0, -0.008, z0 + 0.0001); nu.add(c2);
     // four pieces of off-white masking tape across the corners, torn ends, half on paper, half on wall
     const [tc, tg] = canvas(256, 96);
@@ -112,13 +113,14 @@ if (THREE && !params.get('posters_off') && !params.get('prints')) {
     tg.closePath(); tg.fill();
     const img = tg.getImageData(0, 0, 256, 96); for (let i = 0; i < img.data.length; i += 4) { const a = img.data[i + 3]; const n = 0.82 + 0.1 * Math.random(); img.data[i] = img.data[i + 1] = img.data[i + 2] = a * n; img.data[i + 3] = 255; } tg.putImageData(img, 0, 0);
     const tAlpha = new THREE.CanvasTexture(tc);
-    const tapeMat = new THREE.MeshStandardMaterial({ color: 0xebe3cf, roughness: 0.8, metalness: 0, alphaMap: tAlpha, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const TL = 0.056, TW = 0.019;
+    const tapeMat = new THREE.MeshStandardMaterial({ color: 0xebe3cf, roughness: 0.8, metalness: 0, alphaMap: tAlpha, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const TL = 0.05, TW = 0.018;
     [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy], k) => {
       const tgeo = new THREE.PlaneGeometry(TL, TW, 16, 3);
-      const ang = sx * sy > 0 ? -Math.PI / 4 : Math.PI / 4; const jit = [0.05, -0.08, -0.04, 0.09][k];
+      // short strips straight across the top and bottom edges, a little in from each corner, so the square corners stay visible
+      const ang = Math.PI / 2; const jit = [0.04, -0.06, -0.03, 0.05][k];
       const ca = Math.cos(ang + jit), sa = Math.sin(ang + jit);
-      const cx = sx * (w / 2 - 0.004), cy = sy * (h / 2 - 0.004);
+      const cx = sx * (w / 2 - 0.035), cy = sy * (h / 2 - 0.002);
       const TP = tgeo.attributes.position;
       for (let i = 0; i < TP.count; i++) {
         const lx = TP.getX(i), ly = TP.getY(i); const x = cx + lx * ca - ly * sa, y = cy + lx * sa + ly * ca;

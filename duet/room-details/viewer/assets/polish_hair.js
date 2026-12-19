@@ -29,7 +29,7 @@ fix('hair', () => {
   for (const t of [strand, col]) { t.flipY = base.map.flipY; t.wrapS = t.wrapT = 1001; }
   strand.colorSpace = TH.NoColorSpace; strand.generateMipmaps = true; strand.minFilter = 1008; strand.magFilter = 1006;
   col.colorSpace = base.map.colorSpace || TH.SRGBColorSpace;
-  const CROWN = 'vec3(0.1598, 1.4356, 0.2996)';
+  const CROWN = 'vec3(0.1598, 1.3856, 0.2996)';
   for (let k = 1; k <= LAYERS; k++) {
     const t = k / LAYERS;
     const m = new T.Std({ map: col, roughness: 0.74, metalness: 0, alphaTest: 0.5, side: 0 });
@@ -70,4 +70,37 @@ fix('hair', () => {
     sh.position.copy(head.position); sh.quaternion.copy(head.quaternion); sh.scale.copy(head.scale);
     head.parent.add(sh);
   }
+});
+
+// v24b: strand cards. The shells give the hair its density; on top of them sit about 4,200 thin tapered hair
+// cards grown offline from the head's own surface (polish_hair/hair_cards.bin): short at the back and sides,
+// longer on top, laid along the growth flow from the crown, standing a few millimetres off the scalp, so the
+// silhouette breaks up like real short hair. Each card takes its colour from the painted hair at its root, a
+// little lighter at the tips. ?hc=0 turns the cards off.
+fix('hair cards', () => {
+  if (params.get('hc') === '0') return;
+  const TH = window.__v && window.__v.THREE; if (!TH) throw new Error('THREE missing');
+  const a = R.objs.avatar; if (!a) throw new Error('avatar missing');
+  const head = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0]; if (!head) throw new Error('head missing');
+  const dir = new URL('./polish_hair/', import.meta.url).href;
+  fetch(dir + 'hair_cards.bin').then(r => r.arrayBuffer()).then(buf => {
+    const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 0, 64)).trim());
+    let o = 64; const nv = h.v, ni = h.i;
+    const pos = new Float32Array(buf, o, nv * 3); o += nv * 12;
+    const nor = new Float32Array(buf, o, nv * 3); o += nv * 12;
+    const uv = new Float32Array(buf, o, nv * 2); o += nv * 8;
+    const col = new Uint8Array(buf, o, nv * 4); o += nv * 4;
+    const idx = new Uint32Array(buf, o, ni);
+    const g = new TH.BufferGeometry();
+    g.setAttribute('position', new TH.BufferAttribute(pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(nor, 3));
+    g.setAttribute('uv', new TH.BufferAttribute(uv, 2)); g.setAttribute('color', new TH.BufferAttribute(col, 4, true));
+    g.setIndex(new TH.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    const atlas = new TH.TextureLoader().load(dir + 'strand_atlas.png'); atlas.colorSpace = TH.SRGBColorSpace; atlas.anisotropy = 8;
+    const m = new TH.MeshStandardMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: TH.DoubleSide, roughness: 0.62, metalness: 0 });
+    m.alphaToCoverage = true; m.name = 'M_avatar_hair_cards';
+    const mesh = new TH.Mesh(g, m); mesh.name = 'avatar_hair_cards'; mesh.castShadow = false; mesh.receiveShadow = true; mesh.renderOrder = 2;
+    mesh.position.copy(head.position); mesh.quaternion.copy(head.quaternion); mesh.scale.copy(head.scale);
+    head.parent.add(mesh);
+    log('hair cards', nv, ni / 3);
+  }).catch(e => log('FAIL', 'hair cards', e && e.message));
 });
