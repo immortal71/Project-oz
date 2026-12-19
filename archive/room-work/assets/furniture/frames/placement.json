@@ -1,0 +1,59 @@
+{
+ "coordinates": "web = three.js (Y up, +Z toward the viewer); room_js = Blender space used by room.js place() and layout.json (B(x,y,z) -> (x,z,-y)).",
+ "items": [
+  {
+   "key": "frame_lorenz",
+   "glb": "frame_lorenz.glb",
+   "node": "obj_frame_lorenz",
+   "triangles": 206,
+   "web": {
+    "position": [
+     -1.8,
+     1.372,
+     1.096
+    ],
+    "rotation_y_deg": 90,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('frame_lorenz', gltfs.frame_lorenz, [-1.8, -1.096, 1.372], 90)",
+    "blender_pos": [
+     -1.8,
+     -1.096,
+     1.372
+    ],
+    "rot_z_deg": 90
+   },
+   "replaces_hides": [
+    "obj_room_poster_neuron inside room.glb (wooden frame, left wall)"
+   ]
+  },
+  {
+   "key": "frame_moon",
+   "glb": "frame_moon.glb",
+   "node": "obj_frame_moon",
+   "triangles": 206,
+   "web": {
+    "position": [
+     2.5,
+     1.42,
+     0.1
+    ],
+    "rotation_y_deg": -90,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('frame_moon', gltfs.frame_moon, [2.5, -0.1, 1.42], -90)",
+    "blender_pos": [
+     2.5,
+     -0.1,
+     1.42
+    ],
+    "rot_z_deg": -90
+   },
+   "replaces_hides": [
+    "obj_room_poster_chess inside room.glb (right wall; room.js moves it by +0.96 in three z, the new frame is placed at its final spot directly)"
+   ]
+  }
+ ]
+}

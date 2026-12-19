@@ -1,0 +1,8 @@
+figure9.glb is derived from:
+  "Manuel Animated 001 - 3D Dancing Man" by Renderpeople (@renderpeople)
+  https://sketchfab.com/3d-models/manuel-animated-001-3d-dancing-man-e65e0fef4e0743868c8d5bff36d61116
+  Licence: Creative Commons Attribution 4.0 (CC BY 4.0), http://creativecommons.org/licenses/by/4.0/
+  (licence checked on the model page download dialog, 2026-12-16: "CC Attribution - Author must be credited. Commercial use is allowed.")
+Changes: re-rigged bone names, re-posed seated typing, new 'typing' loop clip (original dance clip removed), texture downscaled 4096->2048 WEBP, rescaled to 1.78 m.
+Credit line: "Manuel Animated 001" by Renderpeople, CC BY 4.0, via Sketchfab (modified).
+LIKENESS FLAG: this is a photogrammetry scan of a real person (a Renderpeople model). Renderpeople released it as a free sample under CC BY; CC BY does not cover personality/likeness rights. Fine for a portfolio room scene; do not use him to imply endorsement or in anything defamatory.

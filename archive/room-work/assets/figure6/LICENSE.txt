@@ -1,0 +1,8 @@
+figure5.glb is a modified version of:
+  "Indian Teenager" by Pixel_Monster (https://sketchfab.com/ar.jethin)
+  https://sketchfab.com/3d-models/indian-teenager-b2804b40f671431ca7b5cc53b239175e
+  Licence: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/) (from the GLB's embedded asset metadata)
+Changes: re-posed seated/typing, new 'typing' clip, hair recoloured near-black, iris recoloured brown,
+polo tinted navy, shoes tinted charcoal, teeth removed, textures downsized.
+FLAG: the head appears to be a photo-derived (Avaturn-style selfie) avatar, so it may depict a real person.
+The CC BY licence covers the model, but there is no explicit model release for the likeness. Confirm before public/commercial use.

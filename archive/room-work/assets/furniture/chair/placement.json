@@ -1,0 +1,33 @@
+{
+ "coordinates": "web = three.js (Y up, +Z toward the viewer); room_js = Blender space used by room.js place() and layout.json (B(x,y,z) -> (x,z,-y)).",
+ "items": [
+  {
+   "key": "chair",
+   "glb": "task_chair.glb",
+   "node": "obj_task_chair",
+   "triangles": 18384,
+   "web": {
+    "position": [
+     -0.86,
+     0.0,
+     -0.66
+    ],
+    "rotation_y_deg": 180,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('chair', gltfs.chair, [-0.86, 0.66, 0.0], 180)",
+    "blender_pos": [
+     -0.86,
+     0.66,
+     0.0
+    ],
+    "rot_z_deg": 180
+   },
+   "replaces_hides": [
+    "chair (walnut_chair.glb, NEW_FILES.chair in room.js)"
+   ],
+   "note": "Seat top 0.465 m, seat depth 0.47 m; backrest front face ~0.21 m behind the chair origin (local +Y before the 180 deg turn). Hip point of avatar_seat (-0.86,0.68,0.45) sits on the cushion; check the current figure for back/backrest overlap."
+  }
+ ]
+}

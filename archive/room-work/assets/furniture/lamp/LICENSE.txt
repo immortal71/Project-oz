@@ -1,0 +1,12 @@
+Furniture wave 2 (desk, task chair, LED task lamp, floating oak shelf, two framed prints)
+
+All geometry was modelled from scratch in Blender by script (_src/build.py, _src/lib.py).
+All textures were generated procedurally (_src/textures.py): oak, oak end grain, powder coat, woven upholstery,
+perforated steel mask, and both art prints (Lorenz attractor plot computed by RK4 integration; moon surface from noise).
+No downloaded models, scans or photos are used.
+
+Third-party material: the print typography is rasterised from the Inter typeface (Rasmus Andersson,
+SIL Open Font License 1.1, https://rsms.me/inter/). OFL permits embedding rendered text in images for commercial use.
+The DejaVu Sans glyph (moon symbol) is under the Bitstream Vera / DejaVu free licence (public-domain-like).
+
+Licence of this work: same as the project (owner's portfolio). Clear for commercial portfolio use.

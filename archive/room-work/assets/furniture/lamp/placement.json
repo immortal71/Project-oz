@@ -1,0 +1,52 @@
+{
+ "coordinates": "web = three.js (Y up, +Z toward the viewer); room_js = Blender space used by room.js place() and layout.json (B(x,y,z) -> (x,z,-y)).",
+ "items": [
+  {
+   "key": "lamp",
+   "glb": "led_task_lamp.glb",
+   "node": "obj_led_task_lamp",
+   "triangles": 3896,
+   "web": {
+    "position": [
+     -1.45,
+     0.75,
+     -1.5
+    ],
+    "rotation_y_deg": -30,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('lamp', gltfs.lamp, [-1.45, 1.5, 0.75], -30)",
+    "blender_pos": [
+     -1.45,
+     1.5,
+     0.75
+    ],
+    "rot_z_deg": -30
+   },
+   "replaces_hides": [
+    "lamp (lamp.glb, key \"lamp\")"
+   ],
+   "light": {
+    "note": "LED strip under the head; the glb carries an emissive diffuser only (lights are not exported). Add a RectAreaLight (or SpotLight, 120 deg, aimed straight down) as a child of the lamp root.",
+    "local_blender_pos": [
+     0.253,
+     0.0,
+     0.389
+    ],
+    "local_web_pos": [
+     0.253,
+     0.389,
+     -0.0
+    ],
+    "size_m": [
+     0.34,
+     0.026
+    ],
+    "facing": "down, head dips 7 deg toward +X (local)",
+    "kelvin": 4000,
+    "replaces_existing_lights": "main.js lampSpot B(-1.25,1.38,1.18) aimed at B(-0.9,1.2,0.75) can stay as is: it sits ~4 cm from the new head; move it to B(-1.21,1.36,1.14) to match exactly."
+   }
+  }
+ ]
+}

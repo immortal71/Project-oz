@@ -1,0 +1,33 @@
+{
+ "coordinates": "web = three.js (Y up, +Z toward the viewer); room_js = Blender space used by room.js place() and layout.json (B(x,y,z) -> (x,z,-y)).",
+ "items": [
+  {
+   "key": "desk",
+   "glb": "desk_modern.glb",
+   "node": "obj_desk_modern",
+   "triangles": 6372,
+   "web": {
+    "position": [
+     -0.95,
+     0.0,
+     -1.29
+    ],
+    "rotation_y_deg": 0,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('desk', gltfs.desk, [-0.95, 1.29, 0.0], 0)",
+    "blender_pos": [
+     -0.95,
+     1.29,
+     0.0
+    ],
+    "rot_z_deg": 0
+   },
+   "replaces_hides": [
+    "desk (desk.glb, key \"desk\" in main.js/viewer.js map)"
+   ],
+   "note": "Top surface at z = 0.75 exactly, footprint 1.2 x 0.6 like the old desk, so all desk props keep their positions. Cable tray, power strip and cables under the back edge are part of the glb."
+  }
+ ]
+}

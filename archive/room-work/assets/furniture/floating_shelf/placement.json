@@ -1,0 +1,61 @@
+{
+ "coordinates": "web = three.js (Y up, +Z toward the viewer); room_js = Blender space used by room.js place() and layout.json (B(x,y,z) -> (x,z,-y)).",
+ "items": [
+  {
+   "key": "shelfA",
+   "glb": "floating_shelf_oak.glb",
+   "node": "obj_floating_shelf_oak",
+   "triangles": 188,
+   "web": {
+    "position": [
+     -1.0,
+     1.512,
+     -1.6
+    ],
+    "rotation_y_deg": 0,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('shelfA', gltfs.shelfA, [-1.0, 1.6, 1.512], 0)",
+    "blender_pos": [
+     -1.0,
+     1.6,
+     1.512
+    ],
+    "rot_z_deg": 0
+   },
+   "replaces_hides": [
+    "shelfA (wall_shelf.glb pipe shelf on the back wall)"
+   ],
+   "note": "Origin = bottom centre of the back face (touching the wall). Top surface at z = 1.55, the same height the old booksA/booksB were placed at, so the curator's books drop straight on. Usable top 0.58 x 0.20 m."
+  },
+  {
+   "key": "shelfB",
+   "glb": "floating_shelf_oak.glb",
+   "node": "obj_floating_shelf_oak",
+   "triangles": 188,
+   "web": {
+    "position": [
+     2.5,
+     1.512,
+     0.66
+    ],
+    "rotation_y_deg": -90,
+    "scale": 1.0
+   },
+   "room_js": {
+    "place_call": "place('shelfB', gltfs.shelfB, [2.5, -0.66, 1.512], -90)",
+    "blender_pos": [
+     2.5,
+     -0.66,
+     1.512
+    ],
+    "rot_z_deg": -90
+   },
+   "replaces_hides": [
+    "shelfB (second wall_shelf.glb clone on the right wall)"
+   ],
+   "note": "Origin = bottom centre of the back face (touching the wall). Top surface at z = 1.55, the same height the old booksA/booksB were placed at, so the curator's books drop straight on. Usable top 0.58 x 0.20 m."
+  }
+ ]
+}
