@@ -1,0 +1,6 @@
+{
+  "figure5.glb": {"position": [-0.86, 0.0, -0.68], "rotation_y_deg": 180, "scale": 1.0,
+    "replaces": "the current figure (objects/person/person.glb, 'Man Sitting' by apexpro) at the same seat point; same convention as before: model origin on the floor under the seat point, faces -Z in model space, page rotates 180",
+    "notes": "Blender build_room.py places avatar at [-.86, .68, 0] rot 180 (Blender Z-up); web = (x, 0, -y). Bones 'head' and 'neck_01' present; one clip 'typing' (3 s, 30 fps, loops)."},
+  "note": "figure5 uses pose5.py = pose4.py convention; drop-in for figure3.glb.txt/person.glb.txt"
+}

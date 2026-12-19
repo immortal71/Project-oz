@@ -1,0 +1,11 @@
+figure3.glb  <- "Casual Male 3D Character – T-Pose" by sthaarpit
+  https://sketchfab.com/3d-models/casual-male-3d-character-t-pose-e3646e3713a14cb1a149f1b05bc261ce
+  Licence as listed on Sketchfab: CC BY 4.0 (credit: "Casual Male 3D Character – T-Pose" by sthaarpit, CC BY 4.0, modified: posed, re-coloured, reduced)
+figure3_alt.glb  <- "Indian Teenager" by Nodeaxis Interactive (@ar.jethin)
+  https://sketchfab.com/3d-models/indian-teenager-b2804b40f671431ca7b5cc53b239175e
+  Licence as listed on Sketchfab: CC BY 4.0 (credit as above, modified)
+
+FLAG (both files): the mesh/material/bone naming (AvatarHead, AvatarBody, outfit_top, haircut, Wolf3D-style 74-bone skeleton)
+is the Ready Player Me avatar format. Ready Player Me's own terms licensed avatars made on its platform for
+non-commercial use (CC BY-NC-SA style), so the uploaders' CC BY label may not be theirs to give. Fine for a personal,
+non-commercial portfolio in my reading, but NOT clearly OK for commercial use. Owner should decide.

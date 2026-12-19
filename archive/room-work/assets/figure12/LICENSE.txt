@@ -1,0 +1,3 @@
+figure12.glb is built from "Joe | Realistic Human 3D Model" by Arjun P Krishna (arjunpkrishna), Sketchfab, CC BY 4.0:
+https://sketchfab.com/3d-models/joe-realistic-human-3d-model-2a108401fe5547409a3ad666b9b7d6b3
+Changes: rigged (skeleton from Pixel_Monster "Indian Teenager", CC BY), seated typing animation, shorts replaced by generated denim jeans, tee recoloured, neck slimmed, hair trimmed. Credit line for CREDITS.md: "Character based on 'Joe | Realistic Human 3D Model' by Arjun P Krishna (CC BY 4.0)".

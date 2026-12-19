@@ -1,0 +1,10 @@
+figure4.glb  <- "Casual Male 3D Character – T-Pose" by sthaarpit
+  https://sketchfab.com/3d-models/casual-male-3d-character-t-pose-e3646e3713a14cb1a149f1b05bc261ce
+  Licence as listed on Sketchfab: CC BY 4.0
+  Credit: "Casual Male 3D Character – T-Pose" by sthaarpit, CC BY 4.0, modified (re-posed, hair cards removed,
+  skin/hair/stubble texture edits, procedural pore and knit normal maps, sweater re-coloured, reduced).
+  No other downloaded asset was used: the knit and pore normal maps and the skin tint are generated procedurally (tex4.py).
+
+FLAG (unchanged from figure3): the mesh/material/bone naming is the Ready Player Me avatar format. Ready Player Me's own
+terms licensed platform avatars for non-commercial use, so the uploader's CC BY label may not be theirs to give.
+OK for a personal, non-commercial portfolio in our reading; NOT clearly OK for commercial use. Owner decides.
