@@ -1,0 +1,99 @@
+diff --git a/CREDITS.md b/CREDITS.md
+index 81f7253..d314ea3 100644
+--- a/CREDITS.md
++++ b/CREDITS.md
+@@ -52,3 +52,7 @@ Per-object detail is in `objects/<name>/SOURCES.md`.
+ - **Modern Wardrobe IKEA style white colors** by Igor Piotrowiak. Licence: CC-BY 4.0.
+   Source: <https://sketchfab.com/3d-models/modern-wardrobe-ikea-style-white-colors-b1c75cea276f4239b65d08d34c5eabe5>.
+   Modified: rescaled, retinted.
++
++## Integrate 2 (bed + figure swap)
++- `web/public/models/bed_messy.glb`: "Messy bed 2.0 (with wall mounted backboard)" by thethieme (https://sketchfab.com/3d-models/messy-bed-20-with-wall-mounted-backboard-a2b2645701c94fa49e65661806219c6b), CC BY 4.0, modified (rescaled, retinted, new procedural oak frame texture).
++- `web/public/models/figure3.glb`: "Casual Male 3D Character – T-Pose" by sthaarpit (https://sketchfab.com/3d-models/casual-male-3d-character-t-pose-e3646e3713a14cb1a149f1b05bc261ce), CC BY 4.0 as listed, modified (posed, re-coloured, reduced). Flag: Ready Player Me avatar format; RPM's own avatar terms were non-commercial, so commercial use is not clearly OK.
+diff --git a/web/src/main.js b/web/src/main.js
+index 7a6182b..8e8ec79 100644
+--- a/web/src/main.js
++++ b/web/src/main.js
+@@ -127,7 +127,7 @@ const FILES = {
+   room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb',
+   cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb',
+   whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb',
+-  dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'person.glb', // dresser: only its training gear is used
++  dresser: 'dresser.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', avatar: 'figure3.glb', // dresser: only its training gear is used
+   ...NEW_FILES,
+ };
+ 
+diff --git a/web/src/room.js b/web/src/room.js
+index d739a0d..831401f 100644
+--- a/web/src/room.js
++++ b/web/src/room.js
+@@ -10,7 +10,7 @@ export const RIGHT_WALL = 1.8 + WIDEN;
+ 
+ // downloaded models (see CREDITS.md)
+ export const NEW_FILES = {
+-  chair: 'walnut_chair.glb', bed: 'platform_bed.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb',
++  chair: 'walnut_chair.glb', bed: 'bed_messy.glb', wardrobe: 'wardrobe.glb', bike: 'road_bike.glb',
+   shelf: 'wall_shelf.glb', booksA: 'shelf_books_a.glb', booksB: 'shelf_books_b.glb',
+   bag: 'school_bag.glb', calendar: 'wall_calendar.glb', notebook: 'research_notebook.glb',
+ };
+@@ -30,7 +30,7 @@ export function placeNewModels(place, gltfs) {
+   place('booksB', gltfs.booksB, [RIGHT_WALL - 0.085, -0.66, 1.55], -90);
+   place('bag', gltfs.bag, [0.30, -1.02, 0], 90);                         // by the foot of the bed
+   place('calendar', gltfs.calendar, [-1.79, 1.27, 1.12], 90);            // left wall, above the socket
+-  place('bed', gltfs.bed, [-0.815, -1.055, 0]);                          // headboard against the left wall
++  place('bed', gltfs.bed, [-0.783, -1.055, 0]);                          // 'Messy bed 2.0' (assets/bed): backboard flush with the left wall (x = -1.80)
+   place('notebook', gltfs.notebook, [-0.50, 1.465, 0.75], -6);           // open research notebook, back right of the desk
+ }
+ 
+diff --git a/web/src/wave2.js b/web/src/wave2.js
+index 7aeb4ac..cddadc2 100644
+--- a/web/src/wave2.js
++++ b/web/src/wave2.js
+@@ -30,9 +30,9 @@ export const W2_PLACE = [
+   ['monitor', [-0.7, 1.495, 0.75], 0], ['mouse', [-0.545, 1.135, 0.75], 172], ['mug', [-0.415, 1.075, 0.75], 200],
+   ['notepad', [-0.468, 1.4, 0.75], 87], ['phone', [-0.47, 1.46, 0.767], 101], ['sticky', [-0.655, 1.062, 0.75], -9],
+   ['succulent', [-1.06, 1.535, 0.75], 20], ['headphones', [-0.625, 1.4555, 1.288], 0], ['hoodie', [-0.86, 0.66, 0], 180],
+-  // shoe mat pulled 19 cm out from under the bed (its placement assumed the old, narrower bed)
+-  ['shoeMat', [-0.36, -0.12, 0], 1.5], ['shoe', [-0.27, -0.11, 0.008], 168], ['shoeL', [-0.45, -0.14, 0.008], 193],
+-  ['duffel', [0.47, -1.06, 0], 90], ['towel', [-0.2, -1.05, 0.45], 176],
++  // shoe mat pulled out from under the bed: 19 cm for the platform bed, 4 cm more for the messy bed's duvet drape (bed side at y = -0.31)
++  ['shoeMat', [-0.36, -0.08, 0], 1.5], ['shoe', [-0.27, -0.07, 0.008], 168], ['shoeL', [-0.45, -0.10, 0.008], 193],
++  ['duffel', [0.95, -1.06, 0], 90] /* clear of the messy bed's duvet, which drapes to x = 0.55 */, ['towel', [-0.25, -1.0, 0.555], 176] /* on top of the messy bed's cover (top at z 0.55-0.58 here) */,
+   ['fiddle', [2.215, 1.375, 0], 0], ['pothos', [2.38, -0.47, 1.55], -90], ['gloves', [2.5, -1.27, 1.66], -90] /* 17 cm toward the front: clear of shelf B's end, the medal and the switch */,
+   ['clock', [-1.0, 1.6, 2.17], 0],
+   ['winFrame', W, 0], ['winCurtain', W, 0], ['winView', W, 0], ['winPane', W, 0],
+@@ -78,6 +78,21 @@ export function finishWave2(scene, roots, room, lift = 0.22) {
+     for (const m of [].concat(o.material)) if (/linen/.test(m.name)) { m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.alphaTest = 0; m.needsUpdate = true; }
+     if (/sheer/.test(o.name)) { o.castShadow = false; o.renderOrder = 4; }
+   });
++  // the hoodie came salmon pink, which fought the sage bed and the navy top of the figure: re-tint it heather grey
++  // (desaturate its albedo and multiply by grey, so the knit detail stays); ?hood=#rrggbb overrides the tint
++  roots.w2_hoodie?.traverse((o) => {
++    if (!o.isMesh) return;
++    const tint = new URLSearchParams(location.search).get('hood') || '#8a8f98';
++    for (const m of [].concat(o.material)) {
++      const im = m.map?.image;
++      if (!im) { m.color.set(tint); continue; }
++      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
++      g.filter = 'grayscale(1)'; g.drawImage(im, 0, 0); g.filter = 'none';
++      g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height);
++      const t = new THREE.CanvasTexture(c); for (const k of ['colorSpace', 'flipY', 'wrapS', 'wrapT', 'channel']) t[k] = m.map[k]; t.repeat.copy(m.map.repeat); t.offset.copy(m.map.offset);
++      m.map = t; m.needsUpdate = true;
++    }
++  });
+   // realtime-lit (not in the bake): the same small ambient lift the shelf books use
+   for (const [k, r] of Object.entries(roots)) {
+     if (!r.userData.wave2 || /^w2_win(View|Pane)$/.test(k)) continue;
+diff --git a/web/viewer/viewer.js b/web/viewer/viewer.js
+index 8ad8ba1..62ed857 100644
+--- a/web/viewer/viewer.js
++++ b/web/viewer/viewer.js
+@@ -98,7 +98,7 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
+ }
+ 
+ // load
+-const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'person.glb', ...NEW_FILES };
++const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'figure3.glb', ...NEW_FILES };
+ // wave 2: the vintage desk, chair, lamp, mug, bookshelf, pipe shelves, books, bag, notebook and envelope are replaced (src/wave2.js)
+ for (const k of ['desk', 'chair', 'lamp', 'mug', 'bookshelf', ...W2_DROP]) delete FILES[k];
+ for (const [k, f] of Object.entries(W2_FILES)) FILES['w2_' + k] = f;
