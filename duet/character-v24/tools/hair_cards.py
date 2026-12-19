@@ -47,14 +47,24 @@ g -= nor * (g * nor).sum(1, keepdims=True); g /= np.linalg.norm(g, axis=1, keepd
 bv = samp(st[..., 2], uv); fr = np.clip((0.95 - bv) / 0.5, 0, 1)
 g = g + np.array([0, 1.0, 0]) * (fr * 1.6)[:, None]
 g -= nor * (g * nor).sum(1, keepdims=True); g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
+# face direction from the head itself: centre of the face (UV around the nose bridge) vs the head's centre
+fc = P[np.argmin(np.linalg.norm(UV - np.array([0.5, 0.33]), axis=1))]; hcen = P.mean(0); fdir = fc - hcen; fdir[1] = 0; fdir /= np.linalg.norm(fdir)
+rel = pos - hcen; rel[:, 1] = 0; rel /= np.linalg.norm(rel, axis=1, keepdims=True) + 1e-9
+front = np.clip(((rel * fdir).sum(1) - 0.1) / 0.6, 0, 1)
+# front of the head: strands lie back, flatter and shorter, so no spikes stand up over the forehead
+g = g - fdir * (front * 1.4)[:, None]
+g -= nor * (g * nor).sum(1, keepdims=True); g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
+# no cards along the front hairline or right at the edge: the shells and painted hair finish those cleanly
+ok = (fr < 0.2) & (samp(mask, uv) > 0.75)
+pos, nor, uv, g, fr, front = pos[ok], nor[ok], uv[ok], g[ok], fr[ok], front[ok]; n = len(pos); print('cards after edge trim', n)
 # random swirl
 ang = rng.normal(0, 0.28, n); side = np.cross(nor, g); g = g * np.cos(ang)[:, None] + side * np.sin(ang)[:, None]
 side = np.cross(nor, g); side /= np.linalg.norm(side, axis=1, keepdims=True)
 # length: longer on top, short back and sides (height above the ear line)
 hgt = np.clip((pos[:, 1] - (top - 0.13)) / 0.11, 0, 1)
-L = (0.016 + 0.028 * hgt ** 1.3) * rng.uniform(0.75, 1.15, n) * (1 - 0.55 * fr) * np.clip((samp(mask, uv) - 0.6) / 0.4, 0.25, 1) ** 1.5
+L = (0.016 + 0.028 * hgt ** 1.3) * rng.uniform(0.75, 1.15, n) * (1 - 0.55 * fr) * (1 - 0.45 * front) * np.clip((samp(mask, uv) - 0.6) / 0.4, 0.25, 1) ** 1.5
 Wd = (0.0042 + 0.0028 * hgt) * rng.uniform(0.8, 1.2, n)
-LIFT = (0.0020 + 0.0032 * hgt) * (1 - 0.6 * fr)     # how far the tip stands off the scalp (volume)
+LIFT = (0.0020 + 0.0032 * hgt) * (1 - 0.6 * fr) * (1 - 0.65 * front)     # how far the tip stands off the scalp (volume)
 SEG = 5
 verts, norms, uvs, cols, idx = [], [], [], [], []
 root_col = samp(hcol, uv)
