@@ -1,0 +1,257 @@
+diff --git a/web/src/wave2.js b/web/src/wave2.js
+new file mode 100644
+index 0000000..7aeb4ac
+--- /dev/null
++++ b/web/src/wave2.js
+@@ -0,0 +1,158 @@
++// Wave 2 integration: modern student furniture, books, set dressing and the new window, replacing the vintage originals.
++// Positions are Blender coordinates for place() (same as room.js); every source placement.json lists the web equivalent.
++import * as THREE from 'three';
++
++// key -> file in public/models (each also has a .glb.txt base64 copy the viewer loads)
++export const W2_FILES = {
++  desk: 'w2_desk_modern.glb', chair: 'w2_task_chair.glb', lamp: 'w2_led_task_lamp.glb',
++  bookshelf: 'w2_bookshelf_modern.glb', wallA: 'w2_wall_shelf_a_books.glb', wallB: 'w2_wall_shelf_b_books.glb',
++  frameLorenz: 'w2_frame_lorenz.glb', frameMoon: 'w2_frame_moon.glb',
++  monitor: 'w2_monitor_arm.glb', mouse: 'w2_mouse.glb', mug: 'w2_mug.glb', notepad: 'w2_notepad.glb', phone: 'w2_phone.glb',
++  sticky: 'w2_sticky_notes.glb', succulent: 'w2_succulent.glb', headphones: 'w2_headphones.glb', hoodie: 'w2_hoodie.glb',
++  shoeMat: 'w2_shoe_mat.glb', shoe: 'w2_shoe.glb', shoeL: 'w2_shoe_L.glb', duffel: 'w2_duffel.glb', towel: 'w2_towel.glb',
++  fiddle: 'w2_plant_fiddle.glb', pothos: 'w2_plant_pothos.glb', gloves: 'w2_boxing_gloves.glb', clock: 'w2_wall_clock.glb',
++  winFrame: 'w2_window_assembly.glb', winCurtain: 'w2_window_curtain.glb', winView: 'w2_window_outside_view.glb', winPane: 'w2_window_lightpane.glb',
++};
++
++// vintage parts of room.glb that wave 2 replaces (old sash window, curtain, antique frames)
++export const W2_HIDE_IN_ROOM = /^obj_room_(window_frame|sash_|curtain|poster_neuron|poster_chess)/;
++
++// keys of the old models the viewer must not load any more
++export const W2_DROP = ['envelope', 'notes', 'shelf', 'booksA', 'booksB', 'bag', 'notebook'];
++
++const W = [0.3, 1.6, 0]; // shared window origin: opening bottom-centre on the interior wall face
++/** [key, blender pos, rot deg] */
++export const W2_PLACE = [
++  ['desk', [-0.95, 1.29, 0], 0], ['chair', [-0.86, 0.66, 0], 180], ['lamp', [-1.45, 1.5, 0.75], -30],
++  ['bookshelf', [1.45, 1.45, 0], 0],
++  ['wallA', [-1.0, 1.6, 1.522], 0], ['wallB', [2.5, -0.66, 1.522], -90],
++  ['frameLorenz', [-1.8, -1.096, 1.372], 90], ['frameMoon', [2.5, -0.1, 1.42], -90],
++  ['monitor', [-0.7, 1.495, 0.75], 0], ['mouse', [-0.545, 1.135, 0.75], 172], ['mug', [-0.415, 1.075, 0.75], 200],
++  ['notepad', [-0.468, 1.4, 0.75], 87], ['phone', [-0.47, 1.46, 0.767], 101], ['sticky', [-0.655, 1.062, 0.75], -9],
++  ['succulent', [-1.06, 1.535, 0.75], 20], ['headphones', [-0.625, 1.4555, 1.288], 0], ['hoodie', [-0.86, 0.66, 0], 180],
++  // shoe mat pulled 19 cm out from under the bed (its placement assumed the old, narrower bed)
++  ['shoeMat', [-0.36, -0.12, 0], 1.5], ['shoe', [-0.27, -0.11, 0.008], 168], ['shoeL', [-0.45, -0.14, 0.008], 193],
++  ['duffel', [0.47, -1.06, 0], 90], ['towel', [-0.2, -1.05, 0.45], 176],
++  ['fiddle', [2.215, 1.375, 0], 0], ['pothos', [2.38, -0.47, 1.55], -90], ['gloves', [2.5, -1.27, 1.66], -90] /* 17 cm toward the front: clear of shelf B's end, the medal and the switch */,
++  ['clock', [-1.0, 1.6, 2.17], 0],
++  ['winFrame', W, 0], ['winCurtain', W, 0], ['winView', W, 0], ['winPane', W, 0],
++];
++
++export function placeWave2(place, gl, roots) {
++  for (const [k, p, r] of W2_PLACE) if (gl['w2_' + k]) { place('w2_' + k, gl['w2_' + k], p, r); roots['w2_' + k].userData.wave2 = true; }
++}
++
++export const isWave2 = (o) => { for (let p = o; p; p = p.parent) if (p.userData?.wave2) return true; return false; };
++
++/** After the viewer's generic material/shadow pass: window portal, glass, curtain, shadow flags, ambient lift. */
++export function finishWave2(scene, roots, room, lift = 0.22) {
++  room?.scene.traverse((o) => { if (W2_HIDE_IN_ROOM.test(o.name)) o.visible = false; });
++  // the old canvas sky card behind the window is replaced by the outside view
++  scene.traverse((o) => { if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 7) o.visible = false; });
++  // outside view through a stencil portal: the light pane writes stencil 1 where the opening is visible, the backdrop draws only there
++  roots.w2_winPane?.traverse((o) => {
++    if (!o.isMesh) return;
++    o.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1,
++      stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
++    o.renderOrder = 1; o.castShadow = o.receiveShadow = false;
++  });
++  roots.w2_winView?.traverse((o) => {
++    if (!o.isMesh) return;
++    for (const m of [].concat(o.material)) {
++      Object.assign(m, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilFail: THREE.KeepStencilOp,
++        stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp, depthTest: false, depthWrite: false });
++      if (m.emissiveMap || m.map) { m.emissiveMap = m.emissiveMap || m.map; m.emissive?.setRGB(1, 1, 1); m.emissiveIntensity = 1.6; m.color?.setRGB(0, 0, 0); }
++      m.needsUpdate = true;
++    }
++    o.renderOrder = 2; o.castShadow = o.receiveShadow = false; o.frustumCulled = false;
++  });
++  roots.w2_winFrame?.traverse((o) => {
++    if (!o.isMesh) return;
++    if (/glass/i.test(o.name)) {
++      o.material = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.02, metalness: 0, envMapIntensity: 1.2, depthWrite: false });
++      o.castShadow = false; o.renderOrder = 3;
++    }
++  });
++  roots.w2_winCurtain?.traverse((o) => {
++    if (!o.isMesh) return;
++    for (const m of [].concat(o.material)) if (/linen/.test(m.name)) { m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.alphaTest = 0; m.needsUpdate = true; }
++    if (/sheer/.test(o.name)) { o.castShadow = false; o.renderOrder = 4; }
++  });
++  // realtime-lit (not in the bake): the same small ambient lift the shelf books use
++  for (const [k, r] of Object.entries(roots)) {
++    if (!r.userData.wave2 || /^w2_win(View|Pane)$/.test(k)) continue;
++    r.traverse((o) => {
++      if (!o.isMesh) return;
++      for (const m of [].concat(o.material)) {
++        if (m.userData.lifted || !m.emissive || m.transparent) continue;
++        m.userData.lifted = true;
++        if (m.emissiveMap || (m.emissive.r + m.emissive.g + m.emissive.b) > 0.01) continue; // real emitters (LED diffuser, monitor) keep their own
++        if (m.map) { m.emissiveMap = m.map; m.emissive.setRGB(1, 1, 1); } else m.emissive.copy(m.color);
++        m.emissiveIntensity = lift; m.needsUpdate = true;
++      }
++    });
++  }
++}
++
++/**
++ * The shell lightmap still holds the contact shadows of the removed pipe shelf (two dark flange blots and a shadow cone on the
++ * back wall under shelf A). Until the shell is re-baked, in-paint that wall rectangle in the atlas: each texel takes the value
++ * interpolated between the clean wall at the left and right edge of the rectangle, at the same height.
++ */
++export function inpaintWall(scene, { plane = 'z', at = -1.6, x0 = -1.5, x1 = -0.5, y0 = 0.95, y1 = 1.53 } = {}) {
++  // plane: the wall's constant world axis ('z' back wall, 'x' right wall); x0..x1 runs along the other horizontal axis
++  const H2 = plane === 'z' ? 'x' : 'z';
++  const tris = []; let map = null;
++  scene.updateMatrixWorld(true);
++  scene.traverse((o) => {
++    if (!o.isMesh || o.parent?.name !== 'obj_room_walls' || !o.geometry.attributes.uv1) return;
++    const m = [].concat(o.material)[0]; if (!m.lightMap) return; map = map || m.lightMap;
++    const p = o.geometry.attributes.position, u = o.geometry.attributes.uv1, ix = o.geometry.index;
++    const n = ix ? ix.count : p.count;
++    for (let t = 0; t < n; t += 3) {
++      const id = [0, 1, 2].map((k) => (ix ? ix.getX(t + k) : t + k));
++      const w = id.map((i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
++      if (w.some((v) => Math.abs(v[plane] - at) > 0.005)) continue;
++      for (const v of w) v.x = v[H2]; // 2D wall coords: (along, up) in (x, y)
++      tris.push({ w, uv: id.map((i) => new THREE.Vector2().fromBufferAttribute(u, i)) });
++    }
++  });
++  if (!map || !map.image) return 'no map';
++  const img = map.image, W = img.width, H = img.height;
++  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
++  g.drawImage(img, 0, 0); const data = g.getImageData(0, 0, W, H), D = data.data;
++  const bary = (a, b, c, px, py) => { // 2D barycentric of (px,py) in triangle a,b,c ({x,y})
++    const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(d) < 1e-12) return null;
++    const l1 = ((b.y - c.y) * (px - c.x) + (c.x - b.x) * (py - c.y)) / d, l2 = ((c.y - a.y) * (px - c.x) + (a.x - c.x) * (py - c.y)) / d;
++    return [l1, l2, 1 - l1 - l2];
++  };
++  const inside = (l) => l && l.every((v) => v >= -1e-4);
++  const worldToPx = (x, y) => {
++    for (const t of tris) { const l = bary(t.w[0], t.w[1], t.w[2], x, y); if (!inside(l)) continue;
++      const u = l[0] * t.uv[0].x + l[1] * t.uv[1].x + l[2] * t.uv[2].x, v = l[0] * t.uv[0].y + l[1] * t.uv[1].y + l[2] * t.uv[2].y;
++      return [Math.min(W - 1, Math.max(0, Math.floor(u * W))), Math.min(H - 1, Math.max(0, Math.floor((1 - v) * H)))]; }
++    return null;
++  };
++  const read = (x, y) => { const q = worldToPx(x, y); if (!q) return null; const i = (q[1] * W + q[0]) * 4; return [D[i], D[i + 1], D[i + 2]]; };
++  let painted = 0;
++  for (const t of tris) {
++    const uvPx = t.uv.map((v) => ({ x: v.x * W, y: (1 - v.y) * H }));
++    const bx0 = Math.floor(Math.min(...uvPx.map((v) => v.x))), bx1 = Math.ceil(Math.max(...uvPx.map((v) => v.x)));
++    const by0 = Math.floor(Math.min(...uvPx.map((v) => v.y))), by1 = Math.ceil(Math.max(...uvPx.map((v) => v.y)));
++    if ((bx1 - bx0) * (by1 - by0) > 4e6) continue;
++    for (let py = by0; py <= by1; py++) for (let px = bx0; px <= bx1; px++) {
++      const l = bary(uvPx[0], uvPx[1], uvPx[2], px + 0.5, py + 0.5); if (!inside(l)) continue;
++      const x = l[0] * t.w[0].x + l[1] * t.w[1].x + l[2] * t.w[2].x, y = l[0] * t.w[0].y + l[1] * t.w[1].y + l[2] * t.w[2].y;
++      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
++      const L = read(x0 - 0.01, y), R = read(x1 + 0.01, y); if (!L || !R) continue;
++      const f = (x - x0) / (x1 - x0), i = (py * W + px) * 4;
++      for (let c = 0; c < 3; c++) D[i + c] = L[c] * (1 - f) + R[c] * f;
++      painted++;
++    }
++  }
++  g.putImageData(data, 0, 0);
++  const tex = new THREE.CanvasTexture(cv);
++  for (const k of ['colorSpace', 'channel', 'flipY', 'generateMipmaps', 'minFilter', 'magFilter', 'wrapS', 'wrapT']) tex[k] = map[k];
++  scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.lightMap === map) { m.lightMap = tex; m.needsUpdate = true; } });
++  return { painted, tris: tris.length };
++}
+diff --git a/web/viewer/viewer.js b/web/viewer/viewer.js
+index e60ded8..8ad8ba1 100644
+--- a/web/viewer/viewer.js
++++ b/web/viewer/viewer.js
+@@ -15,6 +15,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
+ import { DAY, NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+ import { daylight } from '../src/daylight.js';
+ import { applyBake, setBakeIntensity } from '../src/bake.js';
++import { W2_FILES, W2_DROP, placeWave2, finishWave2, isWave2, inpaintWall } from '../src/wave2.js';
+ 
+ const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+ const DEG = Math.PI / 180;
+@@ -65,7 +66,7 @@ const camera = new THREE.PerspectiveCamera(HERO.fov, innerWidth / innerHeight, 0
+ 
+ // lights (same as the site)
+ const lampSpot = new THREE.SpotLight(0xffb070, 6, 0, 60 * DEG, 0.8, 2);
+-lampSpot.position.copy(B(-1.25, 1.38, 1.18)); lampSpot.target.position.copy(B(-0.9, 1.2, 0.75));
++lampSpot.position.copy(B(-1.23, 1.37, 1.13)); lampSpot.target.position.copy(B(-1.1, 1.3, 0.75)); // under the wave-2 LED head
+ lampSpot.castShadow = true; lampSpot.shadow.mapSize.set(1024, 1024); lampSpot.shadow.bias = -0.0004; lampSpot.shadow.normalBias = 0.01; lampSpot.shadow.radius = 4; lampSpot.shadow.camera.near = 0.05;
+ scene.add(lampSpot, lampSpot.target);
+ const lampBounce = new THREE.PointLight(0xffb070, 0.45, 0, 2); lampBounce.position.copy(B(-1.0, 1.1, 1.3)); scene.add(lampBounce);
+@@ -78,7 +79,7 @@ const stair = new THREE.SpotLight(0xffc690, 2.6, 0, 50 * DEG, 0.9, 2); stair.pos
+ scene.add(new THREE.HemisphereLight(0x33406a, 0x1a1410, 0.04));
+ RectAreaLightUniformsLib.init();
+ const shade = new THREE.RectAreaLight(0xffc89a, 14, 0.13, 0.13);   // the lamp's lit opening
+-shade.position.copy(B(-1.23, 1.36, 1.14)); shade.lookAt(B(-0.95, 1.22, 0.75)); scene.add(shade);
++shade.position.copy(B(-1.23, 1.37, 1.135)); shade.lookAt(B(-1.2, 1.36, 0.75)); scene.add(shade);
+ const winArea = new THREE.RectAreaLight(0x90b0ff, 2.6, 1.0, 1.2);  // the window pane itself
+ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20)); 
+ 
+@@ -98,6 +99,9 @@ winArea.position.copy(B(0.30, 1.56, 1.50)); winArea.lookAt(B(0.30, 0.40, 1.20));
+ 
+ // load
+ const FILES = { room: 'room.glb', desk: 'desk.glb', laptop: 'laptop.glb', lamp: 'lamp.glb', cube: 'rubiks_cube.glb', mug: 'coffee_mug.glb', chess: 'chess.glb', whiteboard: 'whiteboard.glb', telescope: 'telescope.glb', bookshelf: 'bookshelf.glb', pencup: 'pen_cup.glb', notes: 'sticky_notes.glb', envelope: 'envelope.glb', avatar: 'person.glb', ...NEW_FILES };
++// wave 2: the vintage desk, chair, lamp, mug, bookshelf, pipe shelves, books, bag, notebook and envelope are replaced (src/wave2.js)
++for (const k of ['desk', 'chair', 'lamp', 'mug', 'bookshelf', ...W2_DROP]) delete FILES[k];
++for (const [k, f] of Object.entries(W2_FILES)) FILES['w2_' + k] = f;
+ const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+ const jget = (u, fb) => fetch(u).then((r) => r.json()).catch(() => fb);
+ const bar = document.getElementById('ld'); let done = 0; const total = Object.keys(FILES).length;
+@@ -114,6 +118,7 @@ for (const [key, lk, fb, rot] of [['desk', 'desk', [-.95, 1.29, 0]], ['chair', '
+ }
+ place('pencup', gl.pencup, [-1.5, 1.2, .75]); place('notes', gl.notes, [-.62, 1.02, .75], -12);
+ placeNewModels(place, gl);
++placeWave2(place, gl, roots);
+ const seat = L.avatar_seat?.pos || [-.86, .68, .45]; place('avatar', gl.avatar, [seat[0], seat[1], 0], 180);
+ 
+ const dimOuter = (m) => { // one double-sided mesh holds both faces, so split them by which way they face
+@@ -138,6 +143,7 @@ scene.traverse((o) => {
+ });
+ restyleRoom(gl.room, scene);
+ if (DAY) daylight({ scene, renderer, room: gl.room, mobile: isMobile });
++finishWave2(scene, roots, gl.room, Number(new URLSearchParams(location.search).get('w2l') || 0.22));
+ // anchor the room: a soft studio backdrop (lighter behind the room, falling off to the corners) instead of one flat grey,
+ // plus a bottom fade so the stairwell dissolves into the backdrop instead of being sliced by the frame edge
+ if (DAY) {
+@@ -156,7 +162,9 @@ if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE
+ // camera + controls: dollhouse start, free orbit, double-click an object to fly to it
+ const controls = new OrbitControls(camera, canvas);
+ controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.25; controls.maxDistance = 40; controls.maxPolarAngle = Math.PI * 0.62; controls.zoomToCursor = true;
+-camera.position.copy(heroPos()); controls.target.copy(B(...HERO.tgt)); controls.update();
++camera.position.copy(heroPos()); controls.target.copy(B(...HERO.tgt));
++{ const c = new URLSearchParams(location.search).get('cam'); if (c) { const v = c.split(',').map(Number); camera.position.copy(B(v[0], v[1], v[2])); controls.target.copy(B(v[3], v[4], v[5])); if (v[6]) { camera.fov = v[6]; camera.updateProjectionMatrix(); } } }
++controls.update();
+ let fly = null; const ease = (f) => (f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2);
+ const flyTo = (target, pos) => { fly = { t: 0, a: controls.target.clone(), b: target, pa: camera.position.clone(), pb: pos }; };
+ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+@@ -177,7 +185,7 @@ let userMoved = false; controls.addEventListener('start', () => { userMoved = tr
+ addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') userMoved = false; });
+ addEventListener('resize', () => { if (!userMoved && !fly) { fitHero(innerWidth / innerHeight); camera.position.copy(heroPos()); controls.target.copy(B(...HERO.tgt)); } camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); gtao.setSize(innerWidth, innerHeight); });
+ 
+-const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
++const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true }); // stencil: window portal
+ const composer = new EffectComposer(renderer, rt);
+ composer.addPass(new RenderPass(scene, camera));
+ const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+@@ -220,7 +228,7 @@ if (qs.get('bake') !== '0') {
+     bakeStats = await applyBake({
+       scene,
+       // the books are lit in realtime (a 9 mm lightmap cannot resolve spines; the proxy shelf self-shadowed them to black); everything else is baked
+-      eligible: (m) => !/^obj_bookshelf_books/.test(m.name) && !underBed(m) && !underRoot(m, roots.wardrobe),
++      eligible: (m) => !/^obj_bookshelf_books/.test(m.name) && !underBed(m) && !underRoot(m, roots.wardrobe) && !isWave2(m), // wave-2 items: realtime until re-baked
+       // the bed has its own dense-proxy atlas ('bed'); nothing else may use it
+       atlasRule: (m) => (underBed(m) ? (n) => n === 'bed' : (n) => n !== 'bed'),
+       intensity: Number(qs.get('bi') || 1.2), sunGain: Number(qs.get('sg') || 1.0),
+@@ -234,6 +242,7 @@ if (qs.get('bake') !== '0') {
+     // floor: a touch more of the baked light so the oak reads honey-bright like the render, not brown
+     scene.traverse((o) => { if (o.isMesh && o.name === 'obj_room_floor') for (const m of [].concat(o.material)) m.lightMapIntensity *= Number(qs.get('fl') || 1.18); });
+     contactBlobs();
++    console.warn('w2 inpaint', JSON.stringify([inpaintWall(scene, { x0: -1.5, x1: -0.7, y0: 0.95, y1: 1.8 }), inpaintWall(scene, { plane: 'x', at: 2.5, x0: 0.3, x1: 1.02, y0: 0.95, y1: 1.53 })])); // old pipe-shelf shadows baked into the back / right wall
+     // The thin light lines above the window are cracks between the back wall's quads (the lintel quad meets the full-height quads at x=-0.2 / 0.8 with
+     // a T-junction) through which the cream outer face of the wall shows. Widen the lintel quad by 2 cm each side (same lightmap UVs as its edge) so it overlaps the seam.
+     // The same quads also carry stray one-sided faces inside the wall at those x (above the lintel, under the sill); those are dropped.
