@@ -1,0 +1,30 @@
+Third-party models used in the student bedroom scene.
+All four are published on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+The files here are modified (rescaled, re-oriented, origin moved, textures reduced to <=1024 px and recoloured,
+mesh decimated where noted, mirrored copy for shoe_L). Attribution must be shown in the finished site.
+
+shoe.glb, shoe_L.glb  (used)
+  Title:  Nike Air Zoom Pegasus 36
+  Author: quaz30
+  Source: https://sketchfab.com/3d-models/nike-air-zoom-pegasus-36-00fd99e778c244c3bd3b65f99dad7cb2
+  Changes: scaled to 0.29 m long, turned, decimated 71k -> 20k tris, upper recoloured grey -> navy, textures 1024 px.
+  shoe_L.glb is the same mesh mirrored (the printed logos are mirrored on it).
+  Note: the model carries a Nike swoosh and "Air Zoom" prints; trademark, not a copyright licence issue, but
+  consider whether a branded product is wanted on a commercial site.
+
+towel.glb  (used)
+  Title:  White Towel
+  Author: Anezka Hajkova
+  Source: https://sketchfab.com/3d-models/white-towel-35b76b90614d49a3aa92eeeb6afec60f
+  Changes: authored in mm, scaled x0.001 (0.31 x 0.27 x 0.09 m), re-centred, warm off-white retint, textures 1024 px.
+
+notepad.glb  (used)
+  Title:  Single Spiral Notepad
+  Author: Sousinho
+  Source: https://sketchfab.com/3d-models/single-spiral-notepad-80299283fefc44649ae00bf4992b7ba2
+  Changes: origin at base centre, warm paper retint, textures 1024 px.
+
+Cartoon Medal 3D Model  (NOT used, rejected on style; file not shipped)
+  Author: Skill Artist
+  Source: https://sketchfab.com/3d-models/cartoon-medal-3d-model-df00200ba7fb4dd4a0ed7c1ee3809539

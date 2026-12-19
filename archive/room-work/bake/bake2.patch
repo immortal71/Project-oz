@@ -1,0 +1,653 @@
+diff -ruN -x node_modules -x .git -x bake -x dist wM/tools/bake_lightmaps.py wBake/tools/bake_lightmaps.py
+--- wM/tools/bake_lightmaps.py	1970-01-01 00:00:00.000000000 +0000
++++ wBake/tools/bake_lightmaps.py	2026-12-15 12:48:54.347840826 +0000
+@@ -0,0 +1,276 @@
++"""Bake diffuse-lighting-only lightmaps (Cycles) from bedroom.blend for the web viewer.
++
++Run:  /home/agent/bvenv/bin/python bake_lightmaps.py -- --out /home/agent/work/wBake/web/public/bake \
++          [--blend /mnt/project-files/room-work/blender/bedroom.blend] [--samples 64] [--res-shell 2048] [--res-furn 2048] [--only shell|furn]
++
++What it does
++  1. opens the scene (all lights, materials and non-baked props stay in place: they still bounce / occlude light)
++  2. for every baked object adds a UV layer 'lightmap' (Smart UV Project, one shared pack per atlas); very dense meshes
++     (bed ~100k tris, school bag ~30k) are decimated first: the lightmap proxy only has to carry low-frequency light
++  3. Cycles bake type DIFFUSE with Direct + Indirect and Colour OFF  -> pure irradiance/pi, the web multiplies by albedo
++  4. denoise (OIDN through the compositor), dilate into the gutter, encode (scale + sRGB) -> atlas_<name>.png (then WebP)
++  5. writes proxy.bin + bake.json: world-space (three.js Y-up) triangles of every baked object with their lightmap UVs.
++     The viewer matches its own (full-res) triangles to the proxy by nearest surface, so it needs no vertex-order or
++     name agreement with Blender.
++"""
++import bpy, bmesh, sys, os, math, time, json
++import numpy as np
++from mathutils import Matrix, Vector
++
++argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
++def arg(name, default, cast=str):
++    return cast(argv[argv.index(name) + 1]) if name in argv else default
++OUT = arg('--out', '/tmp/bake_out'); BLEND = arg('--blend', '/mnt/project-files/room-work/blender/bedroom.blend')
++SAMPLES = arg('--samples', 64, int); RES = {'shell': arg('--res-shell', 2048, int), 'furn': arg('--res-furn', 2048, int), 'bed': arg('--res-bed', 2048, int)}
++ONLY = arg('--only', '')
++TAG = arg('--tag', '')                       # '' -> proxy.bin/bake.json ; 'bed' -> proxy_bed.bin/bake_bed.json (extra atlas, loaded next to the main one)
++SUF = f'_{TAG}' if TAG else ''
++PACK = '--nopack' not in argv
++UV_ONLY = '--uv-only' in argv
++GUTTER = arg('--gutter', 0.0035, float)
++os.makedirs(OUT, exist_ok=True)
++T0 = time.time()
++def log(*a): print(f'[{time.time() - T0:6.1f}s]', *a, flush=True)
++
++bpy.ops.wm.open_mainfile(filepath=BLEND)
++scene = bpy.context.scene
++cy = scene.cycles
++cy.device = 'CPU'; cy.samples = SAMPLES; cy.use_adaptive_sampling = False
++cy.use_denoising = False                         # bake has no denoise pass; done afterwards on the image
++BOUNCES = arg('--bounces', 4, int)
++cy.max_bounces = BOUNCES + 2; cy.diffuse_bounces = BOUNCES; cy.glossy_bounces = 1; cy.transmission_bounces = 2; cy.transparent_max_bounces = 8
++cy.sample_clamp_indirect = 8.0; cy.sample_clamp_direct = 0
++cy.caustics_reflective = False; cy.caustics_refractive = False
++cy.blur_glossy = 0.5
++scene.render.engine = 'CYCLES'
++
++# ------------------------------------------------------------------------------------------- what gets baked
++SHELL = ['obj_room_floor', 'obj_room_walls', 'obj_room_slab', 'obj_room_sk_b', 'obj_room_sk_l', 'obj_room_sk_r',
++         'obj_room_window_frame', 'obj_room_curtain', 'obj_room_rug', 'obj_room_stair_landing', 'obj_room_stair_sidewall',
++         'obj_room_stair_soffit', 'obj_room_stair_stringer_L', 'obj_room_stair_stringer_R'] + [f'step_{i:02d}' for i in range(1, 11)]
++FURN = [o.name for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('Cube.001_')] + [
++    'wardrobe__0', 'door_L__0', 'door_R__0', 'obj_bookshelf_frame', 'obj_bookshelf_books', 'obj_desk', 'chair_chair_0',
++    'Object_2', 'Object_2.001']
++BED = ['Plane.001_Material_0', 'Plane.001_Material_0.001']   # platform bed (duvet + frame) : its own atlas, much denser proxy
++GROUPS = {'shell': SHELL, 'furn': FURN, 'bed': BED}
++# per object, dense meshes are decimated to this (first matching prefix wins)
++MAX_TRIS = {'Cube.001_': 2600}   # the bed (Plane.001_*, 32k tris) is baked undecimated: a 6k-tri collapse left dark self-shadow patches on the duvet
++
++for g, names in GROUPS.items():
++    missing = [n for n in names if n not in bpy.data.objects]
++    if missing: log('MISSING', g, missing)
++
++def dense_target(name, tris):
++    for k, v in MAX_TRIS.items():
++        if name.startswith(k) and tris > v: return v
++    return None
++
++def mesh_area(o):
++    return sum(p.area for p in o.data.polygons) * abs(o.matrix_world.to_scale()[0]) ** 2
++
++# ------------------------------------------------------------------------------------------- UV layers
++def make_uvs(group):
++    names = [n for n in GROUPS[group] if n in bpy.data.objects]
++    objs = [bpy.data.objects[n] for n in names]
++    bpy.ops.object.select_all(action='DESELECT')
++    bpy.context.view_layer.update()
++    for o in objs:
++        if o.data.users > 1: o.data = o.data.copy()
++        # bring the mesh into world space (Smart UV works in object space, glTF/FBX imports carry odd parent scales)
++        mw = o.matrix_world.copy()
++        o.data.transform(mw)
++        if mw.determinant() < 0: o.data.flip_normals()
++        o.parent = None; o.matrix_world = Matrix.Identity(4)
++        o.data.update()
++        # decimate dense meshes (proxy geometry)
++        tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
++        tgt = dense_target(o.name, tris)
++        if tgt:
++            bpy.context.view_layer.objects.active = o
++            md = o.modifiers.new('proxy', 'DECIMATE'); md.ratio = tgt / tris; md.use_collapse_triangulate = True
++            bpy.ops.object.modifier_apply(modifier=md.name)
++            log(f'  decimated {o.name}: {tris} -> {sum(len(p.vertices) - 2 for p in o.data.polygons)} tris')
++        me = o.data
++        if 'lightmap' in me.uv_layers: me.uv_layers.remove(me.uv_layers['lightmap'])
++        orig_active = me.uv_layers.active_index if me.uv_layers else 0
++        orig_render = next((i for i, l in enumerate(me.uv_layers) if l.active_render), 0)
++        lm = me.uv_layers.new(name='lightmap')
++        me.uv_layers.active = lm                      # smart_project writes into the active layer
++        o['_uv_orig'] = (orig_active, orig_render)
++        o.select_set(True)
++    bpy.context.view_layer.objects.active = objs[0]
++    bpy.ops.object.mode_set(mode='EDIT')
++    bpy.ops.mesh.select_all(action='SELECT')
++    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=GUTTER, area_weight=0.0,
++                             correct_aspect=True, scale_to_bounds=True)
++    if PACK:
++        bpy.ops.uv.pack_islands(rotate=True, margin=GUTTER, scale=True, shape_method='CONCAVE')
++    bpy.ops.object.mode_set(mode='OBJECT')
++    allv = np.concatenate([np.array([l.uv[:] for l in o.data.uv_layers['lightmap'].data]) for o in objs])
++    log(f'  uv bounds {allv.min(0)} {allv.max(0)}')
++    # report texel density
++    res = RES[group]; tot_uv = tot_3d = 0.0
++    for o in objs:
++        uv = o.data.uv_layers['lightmap'].data
++        a_uv = 0.0
++        for p in o.data.polygons:
++            pts = [uv[l].uv for l in p.loop_indices]
++            a_uv += 0.5 * abs(sum(pts[i].x * pts[(i + 1) % len(pts)].y - pts[(i + 1) % len(pts)].x * pts[i].y for i in range(len(pts))))
++        a_3d = mesh_area(o); tot_uv += a_uv; tot_3d += a_3d
++        log(f'  {o.name:40s} area3d {a_3d:7.3f} m2  uv {a_uv:7.4f}  texel {math.sqrt(a_3d / max(a_uv, 1e-9) / res / res) * 1000:5.2f} mm')
++    log(f'{group}: uv coverage {tot_uv:.3f}  area {tot_3d:.2f} m2  mean texel {math.sqrt(tot_3d / tot_uv / res / res) * 1000:.2f} mm @ {res}px')
++    return objs
++
++# ------------------------------------------------------------------------------------------- bake
++def bake(group, objs):
++    res = RES[group]
++    img = bpy.data.images.new(f'lm_{group}', res, res, alpha=False, float_buffer=True)
++    img.colorspace_settings.name = 'Non-Color'
++    mats = []
++    for o in objs:
++        for s in o.material_slots:
++            if s.material and s.material not in mats: mats.append(s.material)
++        if any(s.material is None for s in o.material_slots): log('  WARNING empty slot', o.name)
++    saved = {}
++    for m in mats:
++        nt = m.node_tree
++        n = nt.nodes.get('BAKE_TARGET') or nt.nodes.new('ShaderNodeTexImage'); n.name = 'BAKE_TARGET'
++        n.image = img; nt.nodes.active = n; n.select = True
++    # bake picks the active UV layer; image textures of the materials follow the render-active one (unchanged)
++    for o in objs:
++        o.data.uv_layers.active = o.data.uv_layers['lightmap']
++    bpy.ops.object.select_all(action='DESELECT')
++    for o in objs: o.select_set(True)
++    bpy.context.view_layer.objects.active = objs[0]
++    scene.render.bake.use_clear = True
++    t = time.time()
++    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=8, margin_type='EXTEND',
++                        use_selected_to_active=False, use_clear=True, target='IMAGE_TEXTURES')
++    log(f'{group}: bake {res}px {SAMPLES} spp took {time.time() - t:.1f}s')
++    arr = np.empty(res * res * 4, np.float32); img.pixels.foreach_get(arr)
++    return img, arr.reshape(res, res, 4)[..., :3].copy(), time.time() - t
++
++def fill_background(arr):
++    """flood the uncovered texels with neighbouring colours so the denoiser never sees black next to an island"""
++    res = arr.shape[0]
++    valid = arr.sum(2) > 0
++    out = arr.copy(); v = valid.copy()
++    for _ in range(48):
++        if v.all(): break
++        acc = np.zeros_like(out); cnt = np.zeros(out.shape[:2], np.float32)
++        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
++            vs = np.roll(np.roll(v, dy, 0), dx, 1); os_ = np.roll(np.roll(out, dy, 0), dx, 1)
++            acc += os_ * vs[..., None]; cnt += vs
++        new = (~v) & (cnt > 0)
++        out[new] = acc[new] / cnt[new][:, None]; v = v | new
++    out[~v] = out[v].mean(0)
++    return out, valid
++
++def denoise(arr):
++    """OIDN through the compositor (Blender 5: scene.compositing_node_group, CPU compositor device)"""
++    res = arr.shape[0]
++    src = bpy.data.images.new('dn_src', res, res, alpha=False, float_buffer=True)
++    src.colorspace_settings.name = 'Non-Color'
++    rgba = np.concatenate([arr, np.ones((res, res, 1), np.float32)], 2)
++    src.pixels.foreach_set(rgba.ravel()); src.update()
++    ng = bpy.data.node_groups.new('dn', 'CompositorNodeTree')
++    ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
++    nodes, links = ng.nodes, ng.links
++    inn = nodes.new('CompositorNodeImage'); inn.image = src
++    dn = nodes.new('CompositorNodeDenoise')
++    out = nodes.new('NodeGroupOutput')
++    links.new(inn.outputs['Image'], dn.inputs['Image']); links.new(dn.outputs['Image'], out.inputs[0])
++    scene.compositing_node_group = ng
++    scene.render.compositor_device = 'CPU'
++    scene.render.resolution_x = res; scene.render.resolution_y = res; scene.render.resolution_percentage = 100
++    scene.render.use_compositing = True
++    scene.render.image_settings.file_format = 'OPEN_EXR'; scene.render.image_settings.color_depth = '32'
++    scene.render.filepath = '/tmp/dn_out.exr'
++    cy_s = cy.samples; cy.samples = 1
++    bpy.ops.render.render(write_still=True)
++    cy.samples = cy_s
++    r = bpy.data.images.load('/tmp/dn_out.exr', check_existing=False); r.colorspace_settings.name = 'Non-Color'
++    o = np.empty(res * res * 4, np.float32); r.pixels.foreach_get(o)
++    bpy.data.images.remove(r); bpy.data.images.remove(src)
++    return o.reshape(res, res, 4)[..., :3].copy()
++
++def srgb_oetf(x):
++    x = np.clip(x, 0, 1)
++    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(x, 1 / 2.4) - 0.055)
++
++def encode(group, raw):
++    """fill -> denoise -> scale -> sRGB -> PNG (+ WebP through PIL of the system python). returns meta"""
++    t = time.time()
++    filled, valid = fill_background(raw)
++    den = denoise(filled)
++    den = np.maximum(den, 0)
++    # keep very dark texels from being flattened to 0 by the denoiser, and keep the lit values the bake produced
++    scale = float(np.percentile(den[valid], 99.7))
++    scale = max(scale, 1e-3)
++    enc = srgb_oetf(den / scale)
++    enc[~valid] = enc[valid].mean(0)
++    res = raw.shape[0]
++    img = bpy.data.images.new(f'enc_{group}', res, res, alpha=False)
++    img.colorspace_settings.name = 'Non-Color'
++    img.pixels.foreach_set(np.concatenate([enc, np.ones((res, res, 1), np.float32)], 2).ravel())
++    png = os.path.join(OUT, f'lightmap_{group}.png')
++    img.filepath_raw = png; img.file_format = 'PNG'; img.save()
++    webp = png[:-4] + '.webp'
++    import subprocess
++    subprocess.run(['/usr/bin/python3', '-c', f"from PIL import Image; Image.open({png!r}).convert('RGB').save({webp!r}, 'WEBP', quality=90, method=6)"], check=True)
++    log(f'{group}: encode+denoise {time.time() - t:.1f}s  scale(p99.7)={scale:.3f}  webp {os.path.getsize(webp) / 1024:.0f} KB')
++    return dict(file=os.path.basename(webp), res=res, scale=scale, mean=float(den[valid].mean()))
++
++def export_proxy(groups_objs):
++    tris_pos, tris_uv, tris_atlas = [], [], []
++    atlas_ids = {g: i for i, g in enumerate(groups_objs)}
++    for g, objs in groups_objs.items():
++        for o in objs:
++            dg = bpy.context.evaluated_depsgraph_get()
++            ev = o.evaluated_get(dg); me = ev.to_mesh()
++            me.calc_loop_triangles()
++            uvl = me.uv_layers['lightmap'].data
++            mw = o.matrix_world
++            co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
++            M = np.array(mw, dtype=np.float64)
++            w = co @ M[:3, :3].T + M[:3, 3]                       # Blender world, Z up
++            w3 = np.stack([w[:, 0], w[:, 2], -w[:, 1]], 1)        # three.js: B(x,y,z) = (x, z, -y)
++            lt = me.loop_triangles
++            n = len(lt)
++            vi = np.empty(n * 3, np.int32); lt.foreach_get('vertices', vi)
++            li = np.empty(n * 3, np.int32); lt.foreach_get('loops', li)
++            uvs = np.empty(len(uvl) * 2, np.float32); uvl.foreach_get('uv', uvs); uvs = uvs.reshape(-1, 2)
++            tris_pos.append(w3[vi].reshape(n, 9)); tris_uv.append(uvs[li].reshape(n, 6)); tris_atlas.append(np.full(n, atlas_ids[g], np.uint8))
++            ev.to_mesh_clear()
++    P = np.concatenate(tris_pos); U = np.concatenate(tris_uv); A = np.concatenate(tris_atlas)
++    lo = P.reshape(-1, 3).min(0) - 0.01; hi = P.reshape(-1, 3).max(0) + 0.01
++    q = np.round((P.reshape(-1, 3) - lo) / (hi - lo) * 65535).astype(np.uint16).reshape(-1, 9)
++    uq = np.round(np.clip(U, 0, 1) * 65535).astype(np.uint16)
++    with open(os.path.join(OUT, f'proxy{SUF}.bin'), 'wb') as f:
++        f.write(q.tobytes()); f.write(uq.tobytes()); f.write(A.tobytes())
++    return len(A), lo.tolist(), hi.tolist(), atlas_ids
++
++# ------------------------------------------------------------------------------------------- main
++groups_objs = {}
++results = {}
++for g in GROUPS:
++    if ONLY and g != ONLY: continue
++    log('UV', g)
++    objs = make_uvs(g)
++    groups_objs[g] = objs
++if UV_ONLY: sys.exit(0)
++for g, objs in groups_objs.items():
++    img, raw, secs = bake(g, objs)
++    results[g] = dict(raw=raw, secs=secs)
++    np.save(f'/tmp/raw_{g}.npy', raw)
++    log(f'{g}: raw mean {raw.mean():.4f} p50 {np.percentile(raw, 50):.4f} p99 {np.percentile(raw, 99):.4f} max {raw.max():.2f}')
++
++n, lo, hi, ids = export_proxy(groups_objs)
++log('proxy tris', n)
++atlases = []
++for g in groups_objs:
++    atlases.append(dict(name=g, tol={'shell': 0.012, 'furn': 0.035, 'bed': 0.012}[g], **encode(g, results[g]['raw'])))
++meta = dict(count=n, lo=lo, hi=hi, atlases=atlases, samples=SAMPLES, bounces=BOUNCES,
++            bake_seconds={g: round(r['secs'], 1) for g, r in results.items()})
++json.dump(meta, open(os.path.join(OUT, f'bake{SUF}.json'), 'w'), indent=1)
++log('done', json.dumps(meta)[:400])
+diff -ruN -x node_modules -x .git -x bake -x dist wM/web/src/bake.js wBake/web/src/bake.js
+--- wM/web/src/bake.js	1970-01-01 00:00:00.000000000 +0000
++++ wBake/web/src/bake.js	2026-12-15 12:48:30.102433737 +0000
+@@ -0,0 +1,221 @@
++// Cycles-baked lighting for the room.
++//
++// Blender (tools/bake_lightmaps.py) bakes diffuse irradiance only (no colour) into two lightmap atlases and also writes a
++// "proxy": the world-space triangles of every baked object together with their lightmap UVs (proxy.bin + bake.json).
++// The loaded glTF meshes have no second UV set, so here every triangle of every eligible mesh is matched to the nearest
++// proxy triangle (same surface, same facing) and receives its lightmap UVs as `uv1`. Nothing depends on vertex order or
++// on node names agreeing between Blender and the site, and dense meshes can be baked on a decimated proxy.
++//
++// Shading: baked materials get three's `lightMap` (irradiance, multiplied by the albedo) and a small shader patch that
++// drops every realtime *diffuse* term (direct lights, hemisphere/ambient, diffuse IBL), so nothing is lit twice.
++// Realtime specular (sun glints on lacquered wood, IBL reflections) is kept.
++import * as THREE from 'three';
++
++const TOL = 0.03;          // metres: a mesh triangle farther than this from the proxy surface is "not baked"
++const CELL = 0.12;
++
++function closestPoint(p, a, b, c, out) { // Ericson, Real-Time Collision Detection
++  const ab = _ab.subVectors(b, a), ac = _ac.subVectors(c, a), ap = _ap.subVectors(p, a);
++  const d1 = ab.dot(ap), d2 = ac.dot(ap);
++  if (d1 <= 0 && d2 <= 0) return out.copy(a);
++  const bp = _bp.subVectors(p, b), d3 = ab.dot(bp), d4 = ac.dot(bp);
++  if (d3 >= 0 && d4 <= d3) return out.copy(b);
++  const vc = d1 * d4 - d3 * d2;
++  if (vc <= 0 && d1 >= 0 && d3 <= 0) return out.copy(a).addScaledVector(ab, d1 / (d1 - d3));
++  const cp = _cp.subVectors(p, c), d5 = ab.dot(cp), d6 = ac.dot(cp);
++  if (d6 >= 0 && d5 <= d6) return out.copy(c);
++  const vb = d5 * d2 - d1 * d6;
++  if (vb <= 0 && d2 >= 0 && d6 <= 0) return out.copy(a).addScaledVector(ac, d2 / (d2 - d6));
++  const va = d3 * d6 - d5 * d4;
++  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return out.copy(b).addScaledVector(_bc.subVectors(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)));
++  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
++  return out.copy(a).addScaledVector(ab, v).addScaledVector(ac, w);
++}
++const _ab = new THREE.Vector3(), _ac = new THREE.Vector3(), _ap = new THREE.Vector3(), _bp = new THREE.Vector3(), _cp = new THREE.Vector3(), _bc = new THREE.Vector3();
++
++function barycentric(p, a, b, c, out) {
++  const v0 = _ab.subVectors(b, a), v1 = _ac.subVectors(c, a), v2 = _ap.subVectors(p, a);
++  const d00 = v0.dot(v0), d01 = v0.dot(v1), d11 = v1.dot(v1), d20 = v2.dot(v0), d21 = v2.dot(v1);
++  const den = d00 * d11 - d01 * d01 || 1e-12;
++  const v = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den;
++  return out.set(1 - v - w, v, w);
++}
++
++async function loadOne(base, suf) {
++  const [mr, br] = await Promise.all([fetch(`${base}bake${suf}.json`), fetch(`${base}proxy${suf}.bin`)]);
++  if (!mr.ok || !br.ok) return null;
++  return [await mr.json(), await br.arrayBuffer()];
++}
++// the main proxy (shell + furniture) plus optional extra atlases baked separately (bake_<tag>.json + proxy_<tag>.bin)
++async function loadProxy(base, extras = ['_bed']) {
++  const parts = (await Promise.all(['', ...extras].map((x) => loadOne(base, x)))).filter(Boolean);
++  const dec = parts.map(([meta, buf]) => {
++    const n = meta.count;
++    return { meta, n, q: new Uint16Array(buf, 0, n * 9), uq: new Uint16Array(buf, n * 18, n * 6), at: new Uint8Array(buf, n * 18 + n * 12, n) };
++  });
++  const n = dec.reduce((a, d) => a + d.n, 0);
++  const meta = { atlases: dec.flatMap((d) => d.meta.atlases), count: n };
++  const P = new Float32Array(n * 9), U = new Float32Array(n * 6), N = new Float32Array(n * 3), atlas = new Uint8Array(n), thin = new Uint8Array(n);
++  let o = 0, ao = 0;
++  for (const d of dec) {
++    const lo = d.meta.lo, sz = d.meta.hi.map((h, i) => h - lo[i]);
++    for (let i = 0; i < d.n * 9; i++) P[o * 9 + i] = lo[i % 3] + d.q[i] / 65535 * sz[i % 3];
++    for (let i = 0; i < d.n * 6; i++) U[o * 6 + i] = d.uq[i] / 65535;
++    for (let i = 0; i < d.n; i++) atlas[o + i] = d.at[i] + ao;
++    o += d.n; ao += d.meta.atlases.length;
++  }
++  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
++  // spatial hash: every triangle in every cell its (tolerance-grown) bounding box touches
++  const grid = new Map();
++  const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
++  for (let t = 0; t < n; t++) {
++    a.fromArray(P, t * 9); b.fromArray(P, t * 9 + 3); c.fromArray(P, t * 9 + 6);
++    nn.subVectors(b, a).cross(_ac.subVectors(c, a));
++    // sliver triangles (the T-junction fillers of the window openings) are narrower than a texel: Cycles bakes garbage into their
++    // one-texel islands (bright 'light lines' on the wall), so they are never used as a lightmap source
++    const area2 = nn.length(), emax = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
++    thin[t] = area2 / Math.max(emax, 1e-9) < 0.004 ? 1 : 0;
++    nn.normalize().toArray(N, t * 3);
++    const mn = [Math.min(a.x, b.x, c.x) - TOL, Math.min(a.y, b.y, c.y) - TOL, Math.min(a.z, b.z, c.z) - TOL];
++    const mx = [Math.max(a.x, b.x, c.x) + TOL, Math.max(a.y, b.y, c.y) + TOL, Math.max(a.z, b.z, c.z) + TOL];
++    for (let x = Math.floor(mn[0] / CELL); x <= Math.floor(mx[0] / CELL); x++) for (let y = Math.floor(mn[1] / CELL); y <= Math.floor(mx[1] / CELL); y++) for (let z = Math.floor(mn[2] / CELL); z <= Math.floor(mx[2] / CELL); z++) {
++      const k = key(x, y, z); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(t);
++    }
++  }
++  return { meta, n, P, U, N, atlas, thin, grid, key };
++}
++
++const PATCH_KEY = 'baked-lm-v1';
++function patchMaterial(m, { diffuseIBL = 0, tint = [1, 1, 1] }) {
++  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
++  m.onBeforeCompile = (sh, r) => {
++    prev?.call(m, sh, r);
++    sh.fragmentShader = sh.fragmentShader
++      .replace('#include <lights_fragment_maps>', `
++        irradiance = vec3(0.0);                       // baked light replaces ambient + hemisphere
++        #include <lights_fragment_maps>
++        irradiance *= vec3(${tint.map((x) => x.toFixed(3)).join(',')});     // white balance of the baked light
++        iblIrradiance *= ${diffuseIBL.toFixed(3)};    // ... and the diffuse part of the environment`)
++      .replace('#include <aomap_fragment>', `
++        reflectedLight.directDiffuse = vec3(0.0);     // realtime diffuse is baked; direct specular stays for glints
++        #include <aomap_fragment>`);
++  };
++  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|${PATCH_KEY}${diffuseIBL}${tint}`;
++  m.needsUpdate = true;
++}
++
++/**
++ * @param {object} o
++ * @param {THREE.Scene} o.scene          fully assembled scene (meshes placed, widened, restyled)
++ * @param {number} [o.intensity]         multiplies the baked light (1 = Blender's exposure before the viewer's own tone mapping)
++ * @param {(mesh)=>boolean} [o.eligible] extra filter
++ * @returns stats
++ */
++export async function applyBake({ scene, base = './bake/', intensity = 1, eligible = () => true, atlasRule = () => () => true, diffuseIBL = 0, tint = [1, 1, 1] }) {
++  const t0 = performance.now();
++  const proxy = await loadProxy(base);
++  const { meta, n, P, U, N, atlas, thin, grid, key } = proxy;
++  const tl = new THREE.TextureLoader();
++  const maps = await Promise.all(meta.atlases.map((a) => tl.loadAsync(`${base}${a.file}`).then((t) => {
++    t.colorSpace = THREE.SRGBColorSpace; t.channel = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
++    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
++  })));
++  scene.updateMatrixWorld(true);
++
++  const stats = { meshes: 0, baked: 0, skipped: [], tris: 0, bakedTris: 0, proxyTris: n, matchMs: 0 };
++  const matCache = new Map();
++  const A = new THREE.Vector3(), B_ = new THREE.Vector3(), C = new THREE.Vector3(), cen = new THREE.Vector3(), nrm = new THREE.Vector3(),
++    qa = new THREE.Vector3(), qb = new THREE.Vector3(), qc = new THREE.Vector3(), cp = new THREE.Vector3(), bc = new THREE.Vector3();
++  const corners = [A, B_, C];
++  const meshes = [];
++  scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && o.geometry?.attributes?.position && eligible(o)) meshes.push(o); });
++
++  for (const mesh of meshes) {
++    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
++    if (mats.some((m) => m.transparent || m.transmission > 0 || m.isShaderMaterial || m.isMeshBasicMaterial)) { stats.skipped.push(mesh.name + ' (material)'); continue; }
++    stats.meshes++;
++    const src = mesh.geometry, idx = src.index, pos = src.attributes.position;
++    const triCount = idx ? idx.count / 3 : pos.count / 3;
++    stats.tris += triCount;
++    const M = mesh.matrixWorld, nmat = new THREE.Matrix3().getNormalMatrix(M), nat = src.attributes.normal, okAtlas = atlasRule(mesh);
++    const vn = new THREE.Vector3();
++    const uv1 = new Float32Array(triCount * 6), tAtlas = new Int16Array(triCount).fill(-1);
++    let ok = 0; const votes = new Array(meta.atlases.length).fill(0);
++    const tm = performance.now();
++    for (let t = 0; t < triCount; t++) {
++      for (let k = 0; k < 3; k++) {
++        const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k;
++        corners[k].set(pos.getX(vi), pos.getY(vi), pos.getZ(vi)).applyMatrix4(M);
++      }
++      cen.copy(A).add(B_).add(C).multiplyScalar(1 / 3);
++      nrm.subVectors(B_, A).cross(qa.subVectors(C, A));
++      let len = nrm.length();
++      if (nat) { // sliver triangles (T-junction fillers) have a useless cross product: take the authored vertex normals instead
++        nrm.set(0, 0, 0);
++        for (let k = 0; k < 3; k++) { const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k; nrm.add(vn.set(nat.getX(vi), nat.getY(vi), nat.getZ(vi)).applyMatrix3(nmat)); }
++        len = nrm.length();
++      }
++      if (len < 1e-12) continue; nrm.multiplyScalar(1 / len);
++      const cand = grid.get(key(Math.floor(cen.x / CELL), Math.floor(cen.y / CELL), Math.floor(cen.z / CELL)));
++      let best = -1, bestScore = 1e9, bestD = 1e9;
++      if (cand) for (let ci = 0; ci < cand.length; ci++) {
++        const p = cand[ci];
++        const dn = nrm.x * N[p * 3] + nrm.y * N[p * 3 + 1] + nrm.z * N[p * 3 + 2];
++        if (dn < 0.5 || thin[p] || !okAtlas(meta.atlases[atlas[p]].name)) continue;
++        qa.fromArray(P, p * 9); qb.fromArray(P, p * 9 + 3); qc.fromArray(P, p * 9 + 6);
++        const d = closestPoint(cen, qa, qb, qc, cp).distanceTo(cen);
++        const score = d + (1 - dn) * 0.05;
++        if (score < bestScore) { bestScore = score; best = p; bestD = d; }
++      }
++      if (best < 0) continue;
++      qa.fromArray(P, best * 9); qb.fromArray(P, best * 9 + 3); qc.fromArray(P, best * 9 + 6);
++      const tol = meta.atlases[atlas[best]].tol ?? TOL;
++      if (bestD < tol) { // every corner must also sit on that proxy triangle (rejects posters/boards hovering in front of a wall)
++        let good = true;
++        for (let k = 0; k < 3 && good; k++) good = closestPoint(corners[k], qa, qb, qc, cp).distanceTo(corners[k]) < tol * 1.5;
++        if (good) { ok++; votes[atlas[best]]++; tAtlas[t] = atlas[best]; }
++      }
++      for (let k = 0; k < 3; k++) {
++        cp.copy(corners[k]);
++        barycentric(cp, qa, qb, qc, bc);
++        bc.x = Math.max(0, bc.x); bc.y = Math.max(0, bc.y); bc.z = Math.max(0, bc.z);
++        const s = 1 / (bc.x + bc.y + bc.z || 1); bc.multiplyScalar(s);
++        uv1[t * 6 + k * 2] = bc.x * U[best * 6] + bc.y * U[best * 6 + 2] + bc.z * U[best * 6 + 4];
++        uv1[t * 6 + k * 2 + 1] = bc.x * U[best * 6 + 1] + bc.y * U[best * 6 + 3] + bc.z * U[best * 6 + 5];
++      }
++    }
++    stats.matchMs += performance.now() - tm;
++    const frac = ok / triCount;
++    const ai = votes.indexOf(Math.max(...votes));
++    if (frac < 0.8 || triCount === 0) { stats.skipped.push(`${mesh.name || mesh.parent?.name} ${(frac * 100).toFixed(0)}%`); continue; }
++
++    // non-indexed copy so every triangle corner can carry its own lightmap UV
++    const g = idx ? src.toNonIndexed() : src.clone();
++    const uvAttr = new Float32Array(triCount * 6);
++    for (let t = 0; t < triCount; t++) uvAttr.set(uv1.subarray(t * 6, t * 6 + 6), t * 6);
++    g.setAttribute('uv1', new THREE.BufferAttribute(uvAttr, 2));
++    mesh.geometry = g;
++    const swap = (m) => {
++      const ck = `${m.uuid}|${ai}`;
++      let c = matCache.get(ck);
++      if (!c) {
++        c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, baked: true, lmScale: meta.atlases[ai].scale };
++        c.lightMap = maps[ai]; c.lightMapIntensity = Math.PI * meta.atlases[ai].scale * intensity;
++        patchMaterial(c, { diffuseIBL, tint });
++        matCache.set(ck, c);
++      }
++      return c;
++    };
++    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
++    mesh.userData.bakedAtlas = meta.atlases[ai].name;
++    stats.baked++; stats.bakedTris += triCount;
++  }
++  stats.ms = Math.round(performance.now() - t0); stats.matchMs = Math.round(stats.matchMs);
++  stats.materials = [...matCache.values()];
++  return stats;
++}
++
++/** live tweak: baked light level */
++export function setBakeIntensity(stats, intensity) {
++  for (const m of stats.materials) m.lightMapIntensity = Math.PI * m.userData.lmScale * intensity;
++}
+diff -ruN -x node_modules -x .git -x bake -x dist wM/web/src/daylight.js wBake/web/src/daylight.js
+--- wM/web/src/daylight.js	2026-12-15 10:48:38.524367715 +0000
++++ wBake/web/src/daylight.js	2026-12-15 12:49:19.132286203 +0000
+@@ -11,7 +11,7 @@
+   const W = 1024, col = W / 4, pitch = 96, H = pitch * 10;
+   const c = document.createElement('canvas'); c.width = W; c.height = H;
+   const g = c.getContext('2d');
+-  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 52 + rnd() * 5, h: 31 + rnd() * 3, s: 27 + rnd() * 5, seed: 1 + Math.floor(rnd() * 1e6) }));
++  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 33 + rnd() * 13, h: 30 + rnd() * 6, s: 34 + rnd() * 10, seed: 1 + Math.floor(rnd() * 1e6) })) // honey oak, plank-to-plank value variation like the render;
+   for (let i = 0; i < 4; i++) {
+     const x0 = i * col, rise = i % 2 ? -col : col;
+     g.save(); g.beginPath(); g.rect(x0, 0, col, H); g.clip();
+@@ -27,10 +27,10 @@
+         g.beginPath(); g.moveTo(x0, y + off); g.quadraticCurveTo(x0 + col / 2, y + off + rise / 2 + (r() - 0.5) * 14, x0 + col, y + off + rise); g.stroke();
+       }
+       g.restore();
+-      path(); g.strokeStyle = 'rgba(92,62,36,.38)'; g.lineWidth = 1.4; g.stroke();
++      path(); g.strokeStyle = 'rgba(70,46,26,.22)'; g.lineWidth = 1.1; g.stroke();
+     }
+     g.restore();
+-    g.fillStyle = 'rgba(92,62,36,.38)'; g.fillRect(x0, 0, 1.4, H);
++    g.fillStyle = 'rgba(70,46,26,.22)'; g.fillRect(x0, 0, 1.1, H);
+   }
+   const t = new THREE.CanvasTexture(c);
+   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+@@ -80,7 +80,7 @@
+   const sun = new THREE.DirectionalLight(0xffe2b8, 3.3);
+   sun.position.copy(B(-0.9, 5.2, 6.3)); sun.target.position.copy(B(-0.1, 0.1, 0)); // ~50 deg: the window patch lands on open floor
+   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+-  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 12 });
++  Object.assign(sun.shadow.camera, { left: -4.4, right: 4.4, top: 4.4, bottom: -4.4, near: 0.5, far: 14 }); // wide enough to cover the whole floor: a clipped frustum made a hard unshadowed band across it
+   sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+   const fill = new THREE.DirectionalLight(0xe6eeff, 0.5); // cool sky fill from the open front
+   fill.position.copy(B(-1.6, -5, 3.6));
+@@ -90,7 +90,7 @@
+   const contact = new THREE.DirectionalLight(0xfff6ea, 0.8);
+   contact.position.copy(B(-0.1, 0.1, 5)); contact.target.position.copy(B(-0.1, 0.1, 0));
+   contact.castShadow = !mobile; contact.shadow.mapSize.setScalar(1024);
+-  Object.assign(contact.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 7 });
++  Object.assign(contact.shadow.camera, { left: -4.2, right: 4.2, top: 4.2, bottom: -4.2, near: 1, far: 7 });
+   contact.shadow.bias = -0.0005; contact.shadow.normalBias = 0.02; contact.shadow.radius = 8;
+   scene.add(sun, sun.target, fill, bounce, contact, contact.target);
+ 
+@@ -102,6 +102,9 @@
+   });
+   scene.traverse((o) => { // matte the laptop screen and its glass surround so daylight does not wash out the code
+     const m = o.isMesh && o.material;
++    if (m && /^M_laptop_alu_(lid|base)$/.test(m.name)) { // direct sun on the lid's faceted, anisotropic, fully metallic edge made four hot squares (bloomed into a white blob over the figure's head)
++      m.roughnessMap = null; m.metalnessMap = null; m.anisotropy = 0; m.clearcoat = 0; m.sheen = 0; m.metalness = 0.5; m.roughness = 0.62; m.envMapIntensity = 0.55; m.specularIntensity = 0.5; m.needsUpdate = true; return;
++    }
+     if (!m || !/^M_laptop_(screen|bezel_glass)$/.test(m.name)) return;
+     m.roughnessMap = null; m.metalnessMap = null; m.roughness = 1; m.metalness = 0; m.envMapIntensity = 0; m.needsUpdate = true;
+   });
+@@ -124,7 +127,7 @@
+ 
+   scene.updateMatrixWorld(true);
+   const painted = new Set();
+-  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.6, metalness: 0, envMapIntensity: 0.5 });
++  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.78, metalness: 0, envMapIntensity: 0.25 });
+   room.scene.traverse((o) => {
+     if (!o.isMesh) return;
+     const m = o.material, name = `${o.name} ${o.parent?.name || ''}`;
+@@ -134,7 +137,7 @@
+       o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+       o.material = oak; o.receiveShadow = true;
+     } else if (/obj_room_rug/.test(name)) {
+-      m.map = null; m.color.setRGB(0.80, 0.76, 0.68, THREE.SRGBColorSpace); m.roughness = 1; m.needsUpdate = true;
++      m.map = null; m.normalMap = null; m.bumpMap = null; m.roughnessMap = null; m.color.setRGB(0.80, 0.74, 0.62, THREE.SRGBColorSpace); m.roughness = 1; m.envMapIntensity = 0.2; m.needsUpdate = true; // flat wool: the normal map drew stripes
+     } else if (/wall_plaster/.test(m.name) && !painted.has(m)) {
+       painted.add(m);
+       m.map = null; m.color.setRGB(0.95, 0.92, 0.86, THREE.SRGBColorSpace); m.envMapIntensity = 0.5;
+diff -ruN -x node_modules -x .git -x bake -x dist wM/web/src/room.js wBake/web/src/room.js
+--- wM/web/src/room.js	2026-12-15 10:48:38.516254461 +0000
++++ wBake/web/src/room.js	2026-12-15 12:42:23.290340254 +0000
+@@ -45,8 +45,8 @@
+   room.traverse((o) => {
+     if (REPLACED.test(o.name) || /^pl001/.test(o.name)) o.visible = false; // pl001 = the wall socket
+     if (o.isMesh && /cutface/.test((Array.isArray(o.material) ? o.material[0] : o.material)?.name || '')) {
+-      // one clean, consistent cut-edge colour for wall tops, wall ends and the floor slab (a warm charcoal poche)
+-      const m = o.material.clone(); m.map = null; m.color.setRGB(0.16, 0.145, 0.13, THREE.SRGBColorSpace); m.roughness = 0.9; m.metalness = 0; m.envMapIntensity = 0.3; o.material = m;
++      // one clean, consistent cut-edge colour for wall tops, wall ends and the floor slab (the warm off-white of the Blender render)
++      const m = o.material.clone(); m.map = null; m.color.setRGB(0.90, 0.88, 0.84, THREE.SRGBColorSpace); m.roughness = 0.9; m.metalness = 0; m.envMapIntensity = 0.3; o.material = m;
+     }
+     if (!o.isMesh || /stair_sidewall/.test(o.name)) return; // the wall under the stairs would stretch into a slab
+     const geo = o.geometry.clone(), src = geo.attributes.position, out = new Float32Array(src.count * 3);
+diff -ruN -x node_modules -x .git -x bake -x dist wM/web/viewer/viewer.js wBake/web/viewer/viewer.js
+--- wM/web/viewer/viewer.js	2026-12-15 10:48:38.516254461 +0000
++++ wBake/web/viewer/viewer.js	2026-12-15 12:42:23.289483522 +0000
+@@ -14,6 +14,7 @@
+ 
+ import { DAY, NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+ import { daylight } from '../src/daylight.js';
++import { applyBake, setBakeIntensity } from '../src/bake.js';
+ 
+ const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+ const DEG = Math.PI / 180;
+@@ -164,13 +165,13 @@
+ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.12, 0.7, 0.92);
+ composer.addPass(bloom);
+ const grade = new ShaderPass({
+-  uniforms: { tDiffuse: { value: null }, t: { value: 0 } },
++  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, cool: { value: 0.45 } },
+   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t;
++  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t; uniform float cool;
+     void main(){
+       vec3 c = texture2D(tDiffuse, vUv).rgb;
+       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+-      c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * 0.45);  // cool the shadows
++      c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * cool);  // cool the shadows
+       c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 1.0, l));             // warm the highlights
+       c = mix(vec3(l), c, 1.08);                                                         // a little more colour
+       vec2 q = vUv - 0.5;
+@@ -182,6 +183,28 @@
+ composer.addPass(grade);
+ composer.addPass(new OutputPass());
+ 
++// Cycles-baked lighting (public/bake/*, made by tools/bake_lightmaps.py). ?bake=0 shows the old realtime-only look, ?bi=1.3 scales the baked light.
++const qs = new URLSearchParams(location.search);
++let bakeStats = null;
++if (qs.get('bake') !== '0') {
++  try {
++    const underBed = (m) => { for (let o = m; o; o = o.parent) if (o === roots.bed) return true; return false; };
++    bakeStats = await applyBake({
++      scene,
++      // the books are lit in realtime (a 9 mm lightmap cannot resolve spines; the proxy shelf self-shadowed them to black); everything else is baked
++      eligible: (m) => !/^obj_bookshelf_books/.test(m.name),
++      // the bed has its own dense-proxy atlas ('bed'); nothing else may use it
++      atlasRule: (m) => (underBed(m) ? (n) => n === 'bed' : (n) => n !== 'bed'),
++      intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });
++    scene.traverse((o) => { // small ambient lift for the realtime-lit books: a little of their own albedo as emission
++      if (!o.isMesh || !/^obj_bookshelf_books/.test(o.name)) return;
++      for (const m of [].concat(o.material)) if (m.map && !m.userData.lifted) { m.userData.lifted = true; m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = Number(qs.get('bk') || 0.22); m.needsUpdate = true; }
++    });
++    grade.uniforms.cool.value = 0.12;   // the old grade cooled shadows to fake bounce light; the bake has real bounce
++    gtao.blendIntensity = Number(qs.get('ao') || 0.5);   // the bake already contains occlusion; keep only a touch of screen-space contact
++    console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
++  } catch (e) { console.warn('bake failed', e); }
++}
+ const clock = new THREE.Clock();
+ renderer.setAnimationLoop(() => {
+   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+@@ -190,4 +213,4 @@
+   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
+   controls.update(); composer.render();
+ });
+-window.__v = { camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, grade, shade };
++window.__v = { bakeStats, setBakeIntensity, camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, grade, shade };

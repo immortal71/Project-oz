@@ -1,0 +1,248 @@
+--- wM/web/viewer/viewer.js	2026-12-15 10:48:38.516254461 +0000
++++ wBake/web/viewer/viewer.js	2026-12-15 12:20:41.530919664 +0000
+@@ -14,6 +14,7 @@
+ 
+ import { DAY, NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+ import { daylight } from '../src/daylight.js';
++import { applyBake, setBakeIntensity } from '../src/bake.js';
+ 
+ const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+ const DEG = Math.PI / 180;
+@@ -164,13 +165,13 @@
+ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.12, 0.7, 0.92);
+ composer.addPass(bloom);
+ const grade = new ShaderPass({
+-  uniforms: { tDiffuse: { value: null }, t: { value: 0 } },
++  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, cool: { value: 0.45 } },
+   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t;
++  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t; uniform float cool;
+     void main(){
+       vec3 c = texture2D(tDiffuse, vUv).rgb;
+       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+-      c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * 0.45);  // cool the shadows
++      c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * cool);  // cool the shadows
+       c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 1.0, l));             // warm the highlights
+       c = mix(vec3(l), c, 1.08);                                                         // a little more colour
+       vec2 q = vUv - 0.5;
+@@ -182,6 +183,17 @@
+ composer.addPass(grade);
+ composer.addPass(new OutputPass());
+ 
++// Cycles-baked lighting (public/bake/*, made by tools/bake_lightmaps.py). ?bake=0 shows the old realtime-only look, ?bi=1.3 scales the baked light.
++const qs = new URLSearchParams(location.search);
++let bakeStats = null;
++if (qs.get('bake') !== '0') {
++  try {
++    bakeStats = await applyBake({ scene, eligible: (m) => { for (let o = m; o; o = o.parent) if (o === roots.bed && qs.get('bed') !== '1') return false; return true; }, intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });
++    grade.uniforms.cool.value = 0.12;   // the old grade cooled shadows to fake bounce light; the bake has real bounce
++    gtao.blendIntensity = Number(qs.get('ao') || 0.5);   // the bake already contains occlusion; keep only a touch of screen-space contact
++    console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
++  } catch (e) { console.warn('bake failed', e); }
++}
+ const clock = new THREE.Clock();
+ renderer.setAnimationLoop(() => {
+   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+@@ -190,4 +202,4 @@
+   if (fly) { fly.t = Math.min(1, fly.t + dt / 1.4); const f = ease(fly.t); controls.target.lerpVectors(fly.a, fly.b, f); camera.position.lerpVectors(fly.pa, fly.pb, f); if (fly.t >= 1) fly = null; }
+   controls.update(); composer.render();
+ });
+-window.__v = { camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, grade, shade };
++window.__v = { bakeStats, setBakeIntensity, camera, controls, flyTo, scene, B, THREE, renderer, composer, gtao, bloom, grade, shade };
+--- /dev/null	2026-12-14 23:37:20.072627552 +0000
++++ wBake/web/src/bake.js	2026-12-15 12:17:39.878954513 +0000
+@@ -0,0 +1,194 @@
++// Cycles-baked lighting for the room.
++//
++// Blender (tools/bake_lightmaps.py) bakes diffuse irradiance only (no colour) into two lightmap atlases and also writes a
++// "proxy": the world-space triangles of every baked object together with their lightmap UVs (proxy.bin + bake.json).
++// The loaded glTF meshes have no second UV set, so here every triangle of every eligible mesh is matched to the nearest
++// proxy triangle (same surface, same facing) and receives its lightmap UVs as `uv1`. Nothing depends on vertex order or
++// on node names agreeing between Blender and the site, and dense meshes can be baked on a decimated proxy.
++//
++// Shading: baked materials get three's `lightMap` (irradiance, multiplied by the albedo) and a small shader patch that
++// drops every realtime *diffuse* term (direct lights, hemisphere/ambient, diffuse IBL), so nothing is lit twice.
++// Realtime specular (sun glints on lacquered wood, IBL reflections) is kept.
++import * as THREE from 'three';
++
++const TOL = 0.03;          // metres: a mesh triangle farther than this from the proxy surface is "not baked"
++const CELL = 0.12;
++
++function closestPoint(p, a, b, c, out) { // Ericson, Real-Time Collision Detection
++  const ab = _ab.subVectors(b, a), ac = _ac.subVectors(c, a), ap = _ap.subVectors(p, a);
++  const d1 = ab.dot(ap), d2 = ac.dot(ap);
++  if (d1 <= 0 && d2 <= 0) return out.copy(a);
++  const bp = _bp.subVectors(p, b), d3 = ab.dot(bp), d4 = ac.dot(bp);
++  if (d3 >= 0 && d4 <= d3) return out.copy(b);
++  const vc = d1 * d4 - d3 * d2;
++  if (vc <= 0 && d1 >= 0 && d3 <= 0) return out.copy(a).addScaledVector(ab, d1 / (d1 - d3));
++  const cp = _cp.subVectors(p, c), d5 = ab.dot(cp), d6 = ac.dot(cp);
++  if (d6 >= 0 && d5 <= d6) return out.copy(c);
++  const vb = d5 * d2 - d1 * d6;
++  if (vb <= 0 && d2 >= 0 && d6 <= 0) return out.copy(a).addScaledVector(ac, d2 / (d2 - d6));
++  const va = d3 * d6 - d5 * d4;
++  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return out.copy(b).addScaledVector(_bc.subVectors(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)));
++  const den = 1 / (va + vb + vc), v = vb * den, w = vc * den;
++  return out.copy(a).addScaledVector(ab, v).addScaledVector(ac, w);
++}
++const _ab = new THREE.Vector3(), _ac = new THREE.Vector3(), _ap = new THREE.Vector3(), _bp = new THREE.Vector3(), _cp = new THREE.Vector3(), _bc = new THREE.Vector3();
++
++function barycentric(p, a, b, c, out) {
++  const v0 = _ab.subVectors(b, a), v1 = _ac.subVectors(c, a), v2 = _ap.subVectors(p, a);
++  const d00 = v0.dot(v0), d01 = v0.dot(v1), d11 = v1.dot(v1), d20 = v2.dot(v0), d21 = v2.dot(v1);
++  const den = d00 * d11 - d01 * d01 || 1e-12;
++  const v = (d11 * d20 - d01 * d21) / den, w = (d00 * d21 - d01 * d20) / den;
++  return out.set(1 - v - w, v, w);
++}
++
++async function loadProxy(base) {
++  const [meta, buf] = await Promise.all([fetch(`${base}bake.json`).then((r) => r.json()), fetch(`${base}proxy.bin`).then((r) => r.arrayBuffer())]);
++  const n = meta.count;
++  const q = new Uint16Array(buf, 0, n * 9), uq = new Uint16Array(buf, n * 18, n * 6), atlas = new Uint8Array(buf, n * 18 + n * 12, n);
++  const P = new Float32Array(n * 9), U = new Float32Array(n * 6), N = new Float32Array(n * 3);
++  const lo = meta.lo, sz = meta.hi.map((h, i) => h - lo[i]);
++  for (let i = 0; i < n * 9; i++) P[i] = lo[i % 3] + q[i] / 65535 * sz[i % 3];
++  for (let i = 0; i < n * 6; i++) U[i] = uq[i] / 65535;
++  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
++  // spatial hash: every triangle in every cell its (tolerance-grown) bounding box touches
++  const grid = new Map();
++  const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
++  for (let t = 0; t < n; t++) {
++    a.fromArray(P, t * 9); b.fromArray(P, t * 9 + 3); c.fromArray(P, t * 9 + 6);
++    nn.subVectors(b, a).cross(_ac.subVectors(c, a)).normalize().toArray(N, t * 3);
++    const mn = [Math.min(a.x, b.x, c.x) - TOL, Math.min(a.y, b.y, c.y) - TOL, Math.min(a.z, b.z, c.z) - TOL];
++    const mx = [Math.max(a.x, b.x, c.x) + TOL, Math.max(a.y, b.y, c.y) + TOL, Math.max(a.z, b.z, c.z) + TOL];
++    for (let x = Math.floor(mn[0] / CELL); x <= Math.floor(mx[0] / CELL); x++) for (let y = Math.floor(mn[1] / CELL); y <= Math.floor(mx[1] / CELL); y++) for (let z = Math.floor(mn[2] / CELL); z <= Math.floor(mx[2] / CELL); z++) {
++      const k = key(x, y, z); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(t);
++    }
++  }
++  return { meta, n, P, U, N, atlas, grid, key };
++}
++
++const PATCH_KEY = 'baked-lm-v1';
++function patchMaterial(m, { diffuseIBL = 0, tint = [1, 1, 1] }) {
++  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
++  m.onBeforeCompile = (sh, r) => {
++    prev?.call(m, sh, r);
++    sh.fragmentShader = sh.fragmentShader
++      .replace('#include <lights_fragment_maps>', `
++        irradiance = vec3(0.0);                       // baked light replaces ambient + hemisphere
++        #include <lights_fragment_maps>
++        irradiance *= vec3(${tint.map((x) => x.toFixed(3)).join(',')});     // white balance of the baked light
++        iblIrradiance *= ${diffuseIBL.toFixed(3)};    // ... and the diffuse part of the environment`)
++      .replace('#include <aomap_fragment>', `
++        reflectedLight.directDiffuse = vec3(0.0);     // realtime diffuse is baked; direct specular stays for glints
++        #include <aomap_fragment>`);
++  };
++  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|${PATCH_KEY}${diffuseIBL}${tint}`;
++  m.needsUpdate = true;
++}
++
++/**
++ * @param {object} o
++ * @param {THREE.Scene} o.scene          fully assembled scene (meshes placed, widened, restyled)
++ * @param {number} [o.intensity]         multiplies the baked light (1 = Blender's exposure before the viewer's own tone mapping)
++ * @param {(mesh)=>boolean} [o.eligible] extra filter
++ * @returns stats
++ */
++export async function applyBake({ scene, base = './bake/', intensity = 1, eligible = () => true, diffuseIBL = 0, tint = [1, 1, 1] }) {
++  const t0 = performance.now();
++  const proxy = await loadProxy(base);
++  const { meta, n, P, U, N, atlas, grid, key } = proxy;
++  const tl = new THREE.TextureLoader();
++  const maps = await Promise.all(meta.atlases.map((a) => tl.loadAsync(`${base}${a.file}`).then((t) => {
++    t.colorSpace = THREE.SRGBColorSpace; t.channel = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
++    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
++  })));
++  scene.updateMatrixWorld(true);
++
++  const stats = { meshes: 0, baked: 0, skipped: [], tris: 0, bakedTris: 0, proxyTris: n, matchMs: 0 };
++  const matCache = new Map();
++  const A = new THREE.Vector3(), B_ = new THREE.Vector3(), C = new THREE.Vector3(), cen = new THREE.Vector3(), nrm = new THREE.Vector3(),
++    qa = new THREE.Vector3(), qb = new THREE.Vector3(), qc = new THREE.Vector3(), cp = new THREE.Vector3(), bc = new THREE.Vector3();
++  const corners = [A, B_, C];
++  const meshes = [];
++  scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && o.geometry?.attributes?.position && eligible(o)) meshes.push(o); });
++
++  for (const mesh of meshes) {
++    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
++    if (mats.some((m) => m.transparent || m.transmission > 0 || m.isShaderMaterial || m.isMeshBasicMaterial)) { stats.skipped.push(mesh.name + ' (material)'); continue; }
++    stats.meshes++;
++    const src = mesh.geometry, idx = src.index, pos = src.attributes.position;
++    const triCount = idx ? idx.count / 3 : pos.count / 3;
++    stats.tris += triCount;
++    const M = mesh.matrixWorld;
++    const uv1 = new Float32Array(triCount * 6), tAtlas = new Int16Array(triCount).fill(-1);
++    let ok = 0; const votes = new Array(meta.atlases.length).fill(0);
++    const tm = performance.now();
++    for (let t = 0; t < triCount; t++) {
++      for (let k = 0; k < 3; k++) {
++        const vi = idx ? idx.getX(t * 3 + k) : t * 3 + k;
++        corners[k].set(pos.getX(vi), pos.getY(vi), pos.getZ(vi)).applyMatrix4(M);
++      }
++      cen.copy(A).add(B_).add(C).multiplyScalar(1 / 3);
++      nrm.subVectors(B_, A).cross(qa.subVectors(C, A));
++      const len = nrm.length(); if (len < 1e-12) continue; nrm.multiplyScalar(1 / len);
++      const cand = grid.get(key(Math.floor(cen.x / CELL), Math.floor(cen.y / CELL), Math.floor(cen.z / CELL)));
++      let best = -1, bestScore = 1e9, bestD = 1e9;
++      if (cand) for (let ci = 0; ci < cand.length; ci++) {
++        const p = cand[ci];
++        const dn = nrm.x * N[p * 3] + nrm.y * N[p * 3 + 1] + nrm.z * N[p * 3 + 2];
++        if (dn < 0.5) continue;
++        qa.fromArray(P, p * 9); qb.fromArray(P, p * 9 + 3); qc.fromArray(P, p * 9 + 6);
++        const d = closestPoint(cen, qa, qb, qc, cp).distanceTo(cen);
++        const score = d + (1 - dn) * 0.05;
++        if (score < bestScore) { bestScore = score; best = p; bestD = d; }
++      }
++      if (best < 0) continue;
++      qa.fromArray(P, best * 9); qb.fromArray(P, best * 9 + 3); qc.fromArray(P, best * 9 + 6);
++      const tol = meta.atlases[atlas[best]].tol ?? TOL;
++      if (bestD < tol) { // every corner must also sit on that proxy triangle (rejects posters/boards hovering in front of a wall)
++        let good = true;
++        for (let k = 0; k < 3 && good; k++) good = closestPoint(corners[k], qa, qb, qc, cp).distanceTo(corners[k]) < tol * 1.5;
++        if (good) { ok++; votes[atlas[best]]++; tAtlas[t] = atlas[best]; }
++      }
++      for (let k = 0; k < 3; k++) {
++        cp.copy(corners[k]);
++        barycentric(cp, qa, qb, qc, bc);
++        bc.x = Math.max(0, bc.x); bc.y = Math.max(0, bc.y); bc.z = Math.max(0, bc.z);
++        const s = 1 / (bc.x + bc.y + bc.z || 1); bc.multiplyScalar(s);
++        uv1[t * 6 + k * 2] = bc.x * U[best * 6] + bc.y * U[best * 6 + 2] + bc.z * U[best * 6 + 4];
++        uv1[t * 6 + k * 2 + 1] = bc.x * U[best * 6 + 1] + bc.y * U[best * 6 + 3] + bc.z * U[best * 6 + 5];
++      }
++    }
++    stats.matchMs += performance.now() - tm;
++    const frac = ok / triCount;
++    const ai = votes.indexOf(Math.max(...votes));
++    if (frac < 0.8 || triCount === 0) { stats.skipped.push(`${mesh.name || mesh.parent?.name} ${(frac * 100).toFixed(0)}%`); continue; }
++
++    // non-indexed copy so every triangle corner can carry its own lightmap UV
++    const g = idx ? src.toNonIndexed() : src.clone();
++    const uvAttr = new Float32Array(triCount * 6);
++    for (let t = 0; t < triCount; t++) uvAttr.set(uv1.subarray(t * 6, t * 6 + 6), t * 6);
++    g.setAttribute('uv1', new THREE.BufferAttribute(uvAttr, 2));
++    mesh.geometry = g;
++    const swap = (m) => {
++      const ck = `${m.uuid}|${ai}`;
++      let c = matCache.get(ck);
++      if (!c) {
++        c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, baked: true, lmScale: meta.atlases[ai].scale };
++        c.lightMap = maps[ai]; c.lightMapIntensity = Math.PI * meta.atlases[ai].scale * intensity;
++        patchMaterial(c, { diffuseIBL, tint });
++        matCache.set(ck, c);
++      }
++      return c;
++    };
++    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
++    mesh.userData.bakedAtlas = meta.atlases[ai].name;
++    stats.baked++; stats.bakedTris += triCount;
++  }
++  stats.ms = Math.round(performance.now() - t0); stats.matchMs = Math.round(stats.matchMs);
++  stats.materials = [...matCache.values()];
++  return stats;
++}
++
++/** live tweak: baked light level */
++export function setBakeIntensity(stats, intensity) {
++  for (const m of stats.materials) m.lightMapIntensity = Math.PI * m.userData.lmScale * intensity;
++}

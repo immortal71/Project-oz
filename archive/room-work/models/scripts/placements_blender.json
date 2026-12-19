@@ -1,0 +1,9 @@
+{
+ "shoe":   {"file":"shoe",   "pos":[1.70,0.40,0.0],  "rot_z":86, "scale":1.0},
+ "shoe_L": {"file":"shoe_L", "pos":[1.68,0.58,0.0],  "rot_z":98, "scale":1.0},
+ "towel":  {"file":"towel",  "pos":[-0.20,-1.05,0.45], "rot_z":176, "scale":1.0},
+ "notepad":{"file":"notepad","pos":[-0.52,1.49,0.75], "rot_z":-2, "scale":1.0},
+ "envelope":{"move":true, "pos":[-0.45,1.255,0.75], "rot_z":86},
+ "mug":{"move":true, "pos":[-0.49,1.05,0.75], "rot_z":35},
+ "notes":{"move":true, "pos":[-0.72,1.03,0.75], "rot_z":-12}
+}

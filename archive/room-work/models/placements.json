@@ -1,0 +1,77 @@
+{
+ "_notes": "Web coordinate system (Y up, +Z front, same as room.js): position=(x, z_blender, -y_blender); rotationY in degrees, same sense as room.js place(). Models are origin-at-base-centre, front/toe toward +Z at rotationY=0, units metres, scale 1 (already normalised).",
+ "items": {
+  "shoe": {
+   "position": [
+    1.7,
+    0.0,
+    -0.4
+   ],
+   "rotationY_deg": 86,
+   "scale": 1.0,
+   "glb": "models/shoe.glb"
+  },
+  "shoe_L": {
+   "position": [
+    1.68,
+    0.0,
+    -0.58
+   ],
+   "rotationY_deg": 98,
+   "scale": 1.0,
+   "glb": "models/shoe_L.glb",
+   "note": "mirrored copy of shoe, left of the pair"
+  },
+  "towel": {
+   "position": [
+    -0.2,
+    0.45,
+    1.05
+   ],
+   "rotationY_deg": 176,
+   "scale": 1.0,
+   "glb": "models/towel.glb"
+  },
+  "notepad": {
+   "position": [
+    -0.52,
+    0.75,
+    -1.49
+   ],
+   "rotationY_deg": -2,
+   "scale": 1.0,
+   "glb": "models/notepad.glb",
+   "replaces": "research_notebook (remove P_notebook / research_notebook.glb)"
+  }
+ },
+ "moved_existing_props": {
+  "envelope": {
+   "position": [
+    -0.45,
+    0.75,
+    -1.255
+   ],
+   "rotationY_deg": 86
+  },
+  "mug": {
+   "position": [
+    -0.49,
+    0.75,
+    -1.05
+   ],
+   "rotationY_deg": 35
+  },
+  "notes": {
+   "position": [
+    -0.72,
+    0.75,
+    -1.03
+   ],
+   "rotationY_deg": -12
+  }
+ },
+ "skipped": {
+  "medal": "cartoon style, red/black ribbon and orange metal clash with the sage/oak/navy palette (see render_medal_REJECTED_cartoon.png)",
+  "boxing_gloves": "vintage, not acceptable; no modern model available"
+ }
+}

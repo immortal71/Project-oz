@@ -1,0 +1,43 @@
+diff -ruN '--exclude=node_modules' '--exclude=*.glb' '--exclude=*.webp' '--exclude=.vite' wBase/CREDITS.md w_models2/CREDITS.md
+--- wBase/CREDITS.md	2026-12-15 12:55:23.488058570 +0000
++++ w_models2/CREDITS.md	2026-12-15 13:09:34.607082187 +0000
+@@ -46,3 +46,9 @@
+ 
+ Project logos on the laptop lid belong to their projects and are used only to show contributions.
+ Per-object detail is in `objects/<name>/SOURCES.md`.
++- **Upholstered Bed (Free Model)** by CyberFox 3D Studio. Licence: CC-BY 4.0.
++  Source: <https://sketchfab.com/3d-models/upholstered-bed-free-model-7602267cc32e4caf8c92c60b677539be>.
++  Modified: rescaled to a single bed, textures downsized and recoloured.
++- **Modern Wardrobe IKEA style white colors** by Igor Piotrowiak. Licence: CC-BY 4.0.
++  Source: <https://sketchfab.com/3d-models/modern-wardrobe-ikea-style-white-colors-b1c75cea276f4239b65d08d34c5eabe5>.
++  Modified: rescaled, retinted.
+diff -ruN '--exclude=node_modules' '--exclude=*.glb' '--exclude=*.webp' '--exclude=.vite' wBase/web/src/main.js w_models2/web/src/main.js
+--- wBase/web/src/main.js	2026-12-15 12:55:23.788429787 +0000
++++ w_models2/web/src/main.js	2026-12-15 12:58:56.379044248 +0000
+@@ -225,7 +225,8 @@
+   place('avatar', gltfs.avatar, avatarPlace.pos || [seat[0], seat[1], 0], avatarPlace.rot_z_deg ?? 180);
+ 
+   restyleRoom(gltfs.room, scene);
+-  openWardrobe = fitWardrobe(roots.wardrobe, gltfs.dresser);
++  // models2: the new IKEA-style wardrobe has no hinge nodes and different shelves, so the door animation and gear are disabled
++  // openWardrobe = fitWardrobe(roots.wardrobe, gltfs.dresser);
+   for (const r of Object.values(roots)) prepMaterials(r);
+   if (DAY) { daylight({ scene, renderer, room: gltfs.room, mobile: isMobile }); document.body.classList.add('day'); }
+   // the placeholder empties in room.glb are not geometry
+diff -ruN '--exclude=node_modules' '--exclude=*.glb' '--exclude=*.webp' '--exclude=.vite' wBase/web/viewer/viewer.js w_models2/web/viewer/viewer.js
+--- wBase/web/viewer/viewer.js	2026-12-15 12:55:23.789282149 +0000
++++ w_models2/web/viewer/viewer.js	2026-12-15 12:59:10.078953167 +0000
+@@ -188,11 +188,12 @@
+ let bakeStats = null;
+ if (qs.get('bake') !== '0') {
+   try {
++    const underRoot = (m, r) => { for (let o = m; o; o = o.parent) if (o === r) return true; return false; };
+     const underBed = (m) => { for (let o = m; o; o = o.parent) if (o === roots.bed) return true; return false; };
+     bakeStats = await applyBake({
+       scene,
+       // the books are lit in realtime (a 9 mm lightmap cannot resolve spines; the proxy shelf self-shadowed them to black); everything else is baked
+-      eligible: (m) => !/^obj_bookshelf_books/.test(m.name),
++      eligible: (m) => !/^obj_bookshelf_books/.test(m.name) && !underBed(m) && !underRoot(m, roots.wardrobe), // models2: the new bed/wardrobe are not in the lightmaps, lit realtime
+       // the bed has its own dense-proxy atlas ('bed'); nothing else may use it
+       atlasRule: (m) => (underBed(m) ? (n) => n === 'bed' : (n) => n !== 'bed'),
+       intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });

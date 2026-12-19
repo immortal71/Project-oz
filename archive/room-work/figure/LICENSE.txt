@@ -1,0 +1,4 @@
+figure.glb is derived from "man_sitting" by apexpro (Sketchfab), licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: re-posed (hands on keyboard, head turned), clothing and hair
+re-coloured, materials simplified, scaled, typing/breathing loop added (see pose-man.py). Credit: "man_sitting" by apexpro.
+Verify the exact source URL/licence on the Sketchfab page before shipping (download was untrusted; no code from it was executed).

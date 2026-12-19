@@ -1,0 +1,13 @@
+Models in this folder are derived from two Sketchfab downloads, both licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+1. Upholstered Bed (Free Model)
+   Author: CyberFox 3D Studio
+   URL: https://sketchfab.com/3d-models/upholstered-bed-free-model-7602267cc32e4caf8c92c60b677539be
+   Modified: non-uniformly rescaled to a single-bed footprint, rotated (headboard to -X), textures downsized to 1024 px and recoloured (sage bedding, oat headboard), re-exported to glTF.
+   File: bed.glb
+
+2. Modern Wardrobe IKEA style white colors
+   Author: Igor Piotrowiak
+   URL: https://sketchfab.com/3d-models/modern-wardrobe-ikea-style-white-colors-b1c75cea276f4239b65d08d34c5eabe5
+   Modified: rescaled to 1.06 x 0.56 x 1.94 m, rotated, re-origined to bottom-centre, recoloured (warm white body, oak handles), re-exported to glTF.
+   File: wardrobe.glb

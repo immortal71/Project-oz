@@ -1,0 +1,100 @@
+00:00.555  blend            | Read blend: "/mnt/project-files/room-work/blender/bedroom.blend"
+[   0.4s] UV shell
+[   1.6s]   uv bounds [0.00098186 0.00259127] [0.99740869 0.99700296]
+[   1.6s]   obj_room_floor                           area3d  27.850 m2  uv  0.0734  texel  9.51 mm
+[   1.6s]   obj_room_walls                           area3d  64.807 m2  uv  0.2009  texel  8.77 mm
+[   1.6s]   obj_room_slab                            area3d  33.650 m2  uv  0.1043  texel  8.77 mm
+[   1.6s]   obj_room_sk_b                            area3d   0.838 m2  uv  0.0026  texel  8.81 mm
+[   1.6s]   obj_room_sk_l                            area3d   0.624 m2  uv  0.0019  texel  8.80 mm
+[   1.6s]   obj_room_sk_r                            area3d   0.624 m2  uv  0.0019  texel  8.80 mm
+[   1.6s]   obj_room_window_frame                    area3d   1.495 m2  uv  0.0046  texel  8.81 mm
+[   1.6s]   obj_room_curtain                         area3d   1.259 m2  uv  0.0035  texel  9.23 mm
+[   1.6s]   obj_room_rug                             area3d   3.021 m2  uv  0.0094  texel  8.77 mm
+[   1.6s]   obj_room_stair_landing                   area3d   5.980 m2  uv  0.0185  texel  8.77 mm
+[   1.6s]   obj_room_stair_sidewall                  area3d  10.057 m2  uv  0.0311  texel  8.78 mm
+[   1.6s]   obj_room_stair_soffit                    area3d   7.016 m2  uv  0.0213  texel  8.86 mm
+[   1.6s]   obj_room_stair_stringer_L                area3d   2.744 m2  uv  0.0084  texel  8.84 mm
+[   1.6s]   obj_room_stair_stringer_R                area3d   2.744 m2  uv  0.0084  texel  8.84 mm
+[   1.6s]   step_01                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_02                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_03                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_04                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_05                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_06                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_07                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_08                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_09                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s]   step_10                                  area3d   0.878 m2  uv  0.0010  texel 14.28 mm
+[   1.6s] shell: uv coverage 0.500  area 171.49 m2  mean texel 9.04 mm @ 2048px
+[   1.6s] UV furn
+[   2.1s]   decimated Cube.001_�������������� ������_0: 46400 -> 2599 tris
+[   2.6s]   decimated Cube.001_��������������_0: 40320 -> 2599 tris
+[   2.7s]   decimated Cube.001_��������������_0.001: 15104 -> 2600 tris
+[   3.0s]   decimated Plane.001_Material_0: 25366 -> 2199 tris
+[   3.1s]   decimated Plane.001_Material_0.001: 6831 -> 2200 tris
+[   3.9s]   uv bounds [0.00190461 0.00380912] [0.99157345 0.99619073]
+[   3.9s]   Cube.001_�������������� ������_0         area3d   0.883 m2  uv  0.0024  texel  9.32 mm
+[   3.9s]   Cube.001_��������������_0                area3d   0.071 m2  uv  0.0002  texel  9.47 mm
+[   3.9s]   Cube.001_��������������_0.001            area3d   0.005 m2  uv  0.0000  texel  9.75 mm
+[   3.9s]   wardrobe__0                              area3d  13.755 m2  uv  0.0389  texel  9.19 mm
+[   3.9s]   door_L__0                                area3d   1.931 m2  uv  0.0055  texel  9.19 mm
+[   3.9s]   door_R__0                                area3d   1.931 m2  uv  0.0055  texel  9.19 mm
+[   3.9s]   obj_bookshelf_frame                      area3d   8.180 m2  uv  0.0190  texel 10.13 mm
+[   4.0s]   obj_bookshelf_books                      area3d   8.759 m2  uv  0.0246  texel  9.21 mm
+[   4.0s]   obj_desk                                 area3d   2.697 m2  uv  0.0038  texel 13.05 mm
+[   4.0s]   chair_chair_0                            area3d   1.318 m2  uv  0.0037  texel  9.22 mm
+[   4.0s]   Object_2                                 area3d   0.362 m2  uv  0.0010  texel  9.34 mm
+[   4.0s]   Object_2.001                             area3d   0.362 m2  uv  0.0010  texel  9.34 mm
+[   4.0s]   Plane.001_Material_0                     area3d  12.810 m2  uv  0.0349  texel  9.35 mm
+[   4.0s]   Plane.001_Material_0.001                 area3d   2.693 m2  uv  0.0073  texel  9.38 mm
+[   4.0s] furn: uv coverage 0.148  area 55.76 m2  mean texel 9.49 mm @ 2048px
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+[ 445.8s] shell: bake 2048px 40 spp took 441.7s
+[ 446.1s] shell: raw mean 0.4824 p50 0.0471 p99 3.4473 max 5.30
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+Info: Baking map saved to internal image, save it externally or pack it
+[ 705.7s] furn: bake 2048px 40 spp took 259.6s
+[ 706.0s] furn: raw mean 0.0715 p50 0.0000 p99 1.0023 max 6.88
+[ 706.1s] proxy tris 37229
+/mnt/project-files/room-work/bake/bake_lightmaps.py:179: DeprecationWarning: 'Scene.compositing_node_group' is expected to be removed in Blender 6.0
+  scene.compositing_node_group = ng
+12:25.159  render           | Saved: '/tmp/dn_out.exr'
+[ 746.6s] shell: encode+denoise 40.5s  scale(p99.7)=3.562  webp 320 KB
+13:05.675  render           | Saved: '/tmp/dn_out.exr'
+[ 787.1s] furn: encode+denoise 40.5s  scale(p99.7)=1.731  webp 547 KB
+[ 787.2s] done {"count": 37229, "lo": [-1.9600000476837158, -2.184999952316284, -1.76], "hi": [2.6600000953674314, 2.7100000476837156, 5.609999904632568], "atlases": [{"name": "shell", "file": "lightmap_shell.webp", "res": 2048, "scale": 3.5621368885040283, "mean": 0.8110271692276001}, {"name": "furn", "file": "lightmap_furn.webp", "res": 2048, "scale": 1.7306129932403564, "mean": 0.20477458834648132}], "samples
