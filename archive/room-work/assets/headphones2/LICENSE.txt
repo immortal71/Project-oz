@@ -1,0 +1,10 @@
+headphones.glb (assets/headphones2) is adapted from:
+  Title:   Sony WH1000
+  Author:  NGEXO (@ngexo3)
+  URL:     https://sketchfab.com/3d-models/sony-wh1000-56c14e85298c431580176f5e66786442
+  Licence: CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Changes: rescaled (x1.20), reoriented, origin moved, decimated 34,052 -> 29,284 tris, all materials re-authored (matte black/copper).
+Required credit: "Sony WH1000" by NGEXO, CC BY 4.0, via Sketchfab (modified).
+FLAG for a commercial portfolio: the model carries an embossed SONY wordmark on each cup and imitates a real
+Sony product design. The CC BY licence covers the mesh, not the trademark. Low risk as a background prop,
+but if in doubt, the wordmark geometry can be smoothed away on the cup faces.

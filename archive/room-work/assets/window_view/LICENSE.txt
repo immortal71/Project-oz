@@ -1,0 +1,10 @@
+kathmandu_valley_view.webp
+Source: "Panoramic view of Kathmandu Valley from the Chandragiri Cable Car (1).jpg"
+Author: Saddam Hussain Ansari (Wikimedia Commons)
+Licence: CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+URL: https://commons.wikimedia.org/wiki/File:Panoramic_view_of_Kathmandu_Valley_from_the_Chandragiri_Cable_Car_(1).jpg
+Original: 8160x6120 JPEG (17.0 MB), downloaded 2026-12-15 via Wikimedia Commons.
+Changes: converted Display P3 -> sRGB, cropped top 680 px of sky (rows 680-6120 kept), downscaled to 2400x1600, WebP q82.
+At runtime windowview.js adds a slight blur, desaturation and an atmospheric haze gradient.
+Attribution line for CREDITS.md:
+  Window view photo: "Panoramic view of Kathmandu Valley from the Chandragiri Cable Car (1)" by Saddam Hussain Ansari, CC BY 4.0, via Wikimedia Commons (modified).

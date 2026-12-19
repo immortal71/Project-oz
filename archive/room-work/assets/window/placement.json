@@ -1,0 +1,30 @@
+{
+  "coordinate_system": "web (Y up, +Z toward the room front), same as web/src/room.js. All GLBs share ONE origin: window opening bottom-centre on the interior wall face = Blender (0.3, 1.6, 0).",
+  "origin_web": [0.3, 0.0, -1.6],
+  "opening_confirmed_from_room_glb": {"x": [-0.2, 0.8], "z_up_y": [0.9, 2.1], "wall_face_z": -1.6, "wall_thickness_m": 0.15, "note": "old frame+sill bbox x -0.28..0.88, y 0.88..2.1 (from obj_room_window_frame)"},
+  "place": [
+    {"file": "window_assembly.glb", "position": [0.3, 0.0, -1.6], "rotation_y_deg": 0, "scale": 1, "contents": "black aluminium frame (fixed lite + closed casement sash), double glazing (2x4 mm + spacer), handle, stone sill (projects 5 cm into room)", "tris": 1460},
+    {"file": "window_curtain.glb", "position": [0.3, 0.0, -1.6], "rotation_y_deg": 0, "scale": 1, "contents": "sheer linen curtain (baked fold mesh, 2 materials), black rod + 9 rings + 3 brackets, rope tieback, wall hook", "tris": 27776},
+    {"file": "window_outside_view.glb", "position": [0.3, 0.0, -1.6], "rotation_y_deg": 0, "scale": 1, "contents": "backdrop cylinder (R 7 m, +-38.4 deg, z -1.5..3.2 plus sky skirt to 14 m) with 2048x1024 emissive texture, and a ground disc at z=-1.5", "tris": 386, "flags": {"castShadow": false, "receiveShadow": false, "toneMapped": "false or emissive-intensity about 1.6 for the sky to read as daylight"}},
+    {"file": "window_lightpane.glb", "position": [0.3, 0.0, -1.6], "rotation_y_deg": 0, "scale": 1, "contents": "emissive warm-white quad 0.90x1.08 m in the opening plane (0.5 mm outside the glazing); use additive/alpha 0.35, castShadow false, as the origin of a light shaft / haze cone along the sun direction", "tris": 2}
+  ],
+  "hide_in_room_glb": [
+    "obj_room_window_frame (frame + old wooden sill)",
+    "obj_room_sash_L", "obj_room_sash_R", "obj_room_sash_R_handle (brass handle)",
+    "obj_room_curtain", "obj_room_curtain_rod",
+    "ph_window_view (empty)"
+  ],
+  "hide_in_web_runtime": [
+    "the daylight.js canvas sky card (window backdrop plane, scale 0.52x0.62) - replaced by window_outside_view.glb",
+    "the sun-shadow 'dark rectangle' mullion geometry is unchanged: the wall opening x -0.2..0.8, y 0.9..2.1 stays as it is, glass must not cast shadows (keep glass castShadow=false so the sun reaches the floor; mullion shadows come from window_assembly frame, castShadow=true)"
+  ],
+  "materials_notes": {
+    "M_window_glass": "alpha 0.14, roughness 0.02, IOR 1.45 -> in three.js use MeshPhysicalMaterial transmission or transparent with envMap for the reflection; castShadow=false",
+    "M_curtain_linen_sheer": "alpha-blended RGBA texture, doubleSided; depthWrite false recommended; castShadow false (or alphaTest 0.5 for crisp sun-dappled shadows)",
+    "M_outside_view_backdrop": "unlit-style emissive; raise emissive intensity to taste (Cycles renders used 1.6)"
+  },
+  "web_conflicts_to_check": [
+    "bookshelf at x 1.05..1.85 starts 7 cm right of the rod finial (rod ends x 0.985)",
+    "star poster is left of the window (x -0.47) and not covered by the curtain (curtain panel only occupies x 0.5..0.99 on the right)"
+  ]
+}

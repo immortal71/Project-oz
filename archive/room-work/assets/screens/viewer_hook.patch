@@ -1,0 +1,26 @@
+--- w_pub3/web/viewer/viewer.js	2026-12-15 17:37:14.378732218 +0000
++++ w_screens/web/viewer/viewer.js	2026-12-15 17:56:21.465976681 +0000
+@@ -15,6 +15,7 @@
+ import { DAY, NEW_FILES, placeNewModels, restyleRoom } from '../src/room.js';
+ import { daylight } from '../src/daylight.js';
+ import { applyBake, setBakeIntensity } from '../src/bake.js';
++import { applyScreens } from '../src/screens.js';
+ import { W2_FILES, W2_DROP, placeWave2, finishWave2, isWave2, inpaintWall } from '../src/wave2.js';
+ 
+ const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+@@ -188,6 +189,7 @@
+ 
+ const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4, stencilBuffer: true }); // stencil: window portal
+ const composer = new EffectComposer(renderer, rt);
++composer.setSize(innerWidth, innerHeight); // screens: rt was CSS-sized (1x) until the first resize event; on HiDPI the whole frame was upscaled (blur)
+ composer.addPass(new RenderPass(scene, camera));
+ const gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+ gtao.output = GTAOPass.OUTPUT.Default;
+@@ -316,6 +318,7 @@
+     console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
+   } catch (e) { console.warn('bake failed', e); }
+ }
++if (qs.get('scr') !== '0') applyScreens(scene, renderer); // screens: 4K monitor/laptop panels (src/screens.js)
+ const clock = new THREE.Clock();
+ renderer.setAnimationLoop(() => {
+   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;

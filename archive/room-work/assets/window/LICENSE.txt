@@ -1,0 +1,6 @@
+No third-party assets were downloaded or used. Everything in this folder was generated procedurally for this project:
+- window_assembly.glb, window_curtain.glb, window_outside_view.glb, window_lightpane.glb: modelled in Blender 5.3 by script (build_window.py)
+- backdrop_2048x1024.png, ground_1024.png: procedural Python (numpy + Pillow) images, original artwork (backdrop.py)
+- linen_sheer.png, linen_hem.png, sill_stone.png, sill_rough.png: procedural textures (textures.py)
+Licence: owned by the project (no external licence obligations).
+Note: the outside view is an original stylised illustration of a Himalayan foothill town, not a photograph; no photo or HDRI was used because Poly Haven and similar hosts are unreachable from this sandbox.

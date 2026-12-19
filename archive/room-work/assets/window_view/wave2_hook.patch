@@ -1,0 +1,18 @@
+--- /home/agent/work/w_pub3/web/src/wave2.js	2026-12-15 17:34:49.085525828 +0000
++++ src/wave2.js	2026-12-15 18:00:03.314171465 +0000
+@@ -1,6 +1,7 @@
+ // Wave 2 integration: modern student furniture, books, set dressing and the new window, replacing the vintage originals.
+ // Positions are Blender coordinates for place() (same as room.js); every source placement.json lists the web equivalent.
+ import * as THREE from 'three';
++import { applyWindowView } from './windowview.js';
+ 
+ // key -> file in public/models (each also has a .glb.txt base64 copy the viewer loads)
+ export const W2_FILES = {
+@@ -113,6 +114,7 @@
+       }
+     });
+   }
++  applyWindowView(scene, roots); // real Kathmandu photo through the window + clear glass (assets/window_view)
+ }
+ 
+ /**
