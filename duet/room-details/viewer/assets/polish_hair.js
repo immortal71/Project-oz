@@ -58,8 +58,8 @@ fix('hair', () => {
         .replace('#include <alphatest_fragment>',
         `{ float need = 0.06 + uT * 0.88 + (1.0 - smoothstep(0.25, 0.85, hs.b)) * (0.35 + 0.65 * uT);
            // only where the head is painted as hair: a blurred read of the head's own texture (skin is light)
-           float hLum = dot( texture2D( uHead, vMapUv, 2.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
-           need += smoothstep( 0.05, 0.16, hLum ) * ( 0.25 + 0.9 * uT );
+           float hLum = dot( texture2D( uHead, vMapUv, 3.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
+           need += smoothstep( 0.022, 0.07, hLum ) * ( 0.6 + 0.9 * uT );
            diffuseColor.a = smoothstep(need - 0.035, need + 0.035, hs.r); }
          #include <alphatest_fragment>`);
     };
@@ -73,7 +73,7 @@ fix('hair', () => {
 });
 
 // v24b: strand cards. The shells give the hair its density; on top of them sit about 4,200 thin tapered hair
-// cards grown offline from the head's own surface (polish_hair/hair_cards.bin): short at the back and sides,
+// cards grown offline from the head's own surface (polish_hair/hair_cards.bin.txt, base64): short at the back and sides,
 // longer on top, laid along the growth flow from the crown, standing a few millimetres off the scalp, so the
 // silhouette breaks up like real short hair. Each card takes its colour from the painted hair at its root, a
 // little lighter at the tips. ?hc=0 turns the cards off.
@@ -83,7 +83,8 @@ fix('hair cards', () => {
   const a = R.objs.avatar; if (!a) throw new Error('avatar missing');
   const head = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0]; if (!head) throw new Error('head missing');
   const dir = new URL('./polish_hair/', import.meta.url).href;
-  fetch(dir + 'hair_cards.bin').then(r => r.arrayBuffer()).then(buf => {
+  fetch(dir + 'hair_cards.bin.txt').then(r => r.text()).then(t => {
+    const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer;
     const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 0, 64)).trim());
     let o = 64; const nv = h.v, ni = h.i;
     const pos = new Float32Array(buf, o, nv * 3); o += nv * 12;

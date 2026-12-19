@@ -35,7 +35,7 @@ r1, r2 = rng.random(len(tri)), rng.random(len(tri)); s = np.sqrt(r1)
 bw = np.stack([1 - s, s * (1 - r2), s * r2], 1)
 pos = (P[I[tri]] * bw[:, :, None]).sum(1); nor = (Nn[I[tri]] * bw[:, :, None]).sum(1); nor /= np.linalg.norm(nor, axis=1, keepdims=True)
 uv = (UV[I[tri]] * bw[:, :, None]).sum(1)
-mv = samp(mask, uv); keep = rng.random(len(mv)) < mv
+mv = samp(mask, uv); keep = (rng.random(len(mv)) < mv) & (mv > 0.65)
 pos, nor, uv = pos[keep][:N_CARDS], nor[keep][:N_CARDS], uv[keep][:N_CARDS]
 n = len(pos)
 crown = np.array([0.1598, 1.3856, 0.2996])
@@ -52,7 +52,7 @@ ang = rng.normal(0, 0.28, n); side = np.cross(nor, g); g = g * np.cos(ang)[:, No
 side = np.cross(nor, g); side /= np.linalg.norm(side, axis=1, keepdims=True)
 # length: longer on top, short back and sides (height above the ear line)
 hgt = np.clip((pos[:, 1] - (top - 0.13)) / 0.11, 0, 1)
-L = (0.016 + 0.028 * hgt ** 1.3) * rng.uniform(0.75, 1.15, n) * (1 - 0.55 * fr) * (0.45 + 0.55 * samp(mask, uv))
+L = (0.016 + 0.028 * hgt ** 1.3) * rng.uniform(0.75, 1.15, n) * (1 - 0.55 * fr) * np.clip((samp(mask, uv) - 0.6) / 0.4, 0.25, 1) ** 1.5
 Wd = (0.0042 + 0.0028 * hgt) * rng.uniform(0.8, 1.2, n)
 LIFT = (0.0020 + 0.0032 * hgt) * (1 - 0.6 * fr)     # how far the tip stands off the scalp (volume)
 SEG = 5
