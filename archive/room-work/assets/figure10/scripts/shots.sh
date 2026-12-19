@@ -1,0 +1,2 @@
+O=$1; mkdir -p $O; U=http://localhost:5298/index.html; cd /tmp/shot
+node shot.mjs $O/back.png "$U?cam=-0.1,-0.9,1.45,-0.86,0.8,1.0,42" >/dev/null 2>&1 & node shot.mjs $O/story.png "$U" >/dev/null 2>&1 & node shot.mjs $O/face.png "$U?cam=0.9,-0.6,1.7,-0.86,0.8,1.3,40" >/dev/null 2>&1 & node shot.mjs $O/back34.png "$U?cam=-1.5,-0.3,1.6,-0.86,0.8,1.05,40" >/dev/null 2>&1 & node shot.mjs $O/hairclose.png "$U?cam=-0.55,0.15,1.6,-0.86,0.72,1.3,30" >/dev/null 2>&1 & wait

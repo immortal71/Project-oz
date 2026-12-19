@@ -1,0 +1,384 @@
+{
+ "_coords": "web = three.js, Y up, +Z front: position = (x_b, z_b, -y_b); rotation_y_deg == Blender rot Z (room.js place()). blender_pos is the room.js/place() argument.",
+ "hide_existing": [
+  "P_lamp",
+  "P_chair",
+  "P_desk",
+  "P_shelfA",
+  "P_shelfB",
+  "P_envelope",
+  "P_notebook",
+  "P_mug",
+  "P_notes",
+  "P_bag",
+  "P_booksA",
+  "P_booksB",
+  "obj_room_poster_neuron",
+  "obj_room_poster_chess"
+ ],
+ "assumes_furniture": {
+  "desk": [
+   [
+    -0.95,
+    1.29,
+    0.0
+   ],
+   0
+  ],
+  "chair": [
+   [
+    -0.86,
+    0.66,
+    0.0
+   ],
+   180
+  ],
+  "lamp": [
+   [
+    -1.45,
+    1.5,
+    0.75
+   ],
+   -30
+  ],
+  "shelfA": [
+   [
+    -1.0,
+    1.6,
+    1.512
+   ],
+   0
+  ],
+  "shelfB": [
+   [
+    2.5,
+    -0.66,
+    1.512
+   ],
+   -90
+  ],
+  "frame_lorenz": [
+   [
+    -1.8,
+    -1.096,
+    1.372
+   ],
+   90
+  ],
+  "frame_moon": [
+   [
+    2.5,
+    -0.1,
+    1.42
+   ],
+   -90
+  ]
+ },
+ "moved_existing_props": {},
+ "items": {
+  "monitor_arm": {
+   "glb": "assets/dressing/monitor_arm/monitor_arm.glb",
+   "position": [
+    -0.7,
+    0.75,
+    -1.495
+   ],
+   "rotation_y_deg": 0,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.7,
+    1.495,
+    0.75
+   ],
+   "replaces": "new (origin = desk surface under the arm pole; desk top 0.75)"
+  },
+  "mouse": {
+   "glb": "assets/dressing/mouse/mouse.glb",
+   "position": [
+    -0.545,
+    0.75,
+    -1.135
+   ],
+   "rotation_y_deg": 172,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.545,
+    1.135,
+    0.75
+   ],
+   "replaces": "new"
+  },
+  "mug": {
+   "glb": "assets/dressing/mug/mug.glb",
+   "position": [
+    -0.415,
+    0.75,
+    -1.075
+   ],
+   "rotation_y_deg": 200,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.415,
+    1.075,
+    0.75
+   ],
+   "replaces": "replaces coffee_mug.glb (P_mug)"
+  },
+  "notepad": {
+   "glb": "models/notepad.glb",
+   "position": [
+    -0.468,
+    0.75,
+    -1.4
+   ],
+   "rotation_y_deg": 87,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.468,
+    1.4,
+    0.75
+   ],
+   "replaces": "replaces research_notebook.glb (P_notebook); moved from the old notepad spot (monitor base needs it)"
+  },
+  "phone": {
+   "glb": "assets/dressing/phone/phone.glb",
+   "position": [
+    -0.47,
+    0.767,
+    -1.46
+   ],
+   "rotation_y_deg": 101,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.47,
+    1.46,
+    0.767
+   ],
+   "replaces": "new (lies face down on the notepad)"
+  },
+  "sticky_notes": {
+   "glb": "assets/dressing/sticky_notes/sticky_notes.glb",
+   "position": [
+    -0.655,
+    0.75,
+    -1.062
+   ],
+   "rotation_y_deg": -9,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.655,
+    1.062,
+    0.75
+   ],
+   "replaces": "replaces desk_props/sticky_notes.glb (P_notes)"
+  },
+  "succulent": {
+   "glb": "assets/dressing/succulent/succulent.glb",
+   "position": [
+    -1.06,
+    0.75,
+    -1.535
+   ],
+   "rotation_y_deg": 20,
+   "scale": 1.0,
+   "blender_pos": [
+    -1.06,
+    1.535,
+    0.75
+   ],
+   "replaces": "new"
+  },
+  "headphones": {
+   "glb": "assets/dressing/headphones/headphones.glb",
+   "position": [
+    -0.625,
+    1.288,
+    -1.4555
+   ],
+   "rotation_y_deg": 0,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.625,
+    1.4555,
+    1.288
+   ],
+   "replaces": "new (origin = inner top of the headband, resting on the monitor top edge)"
+  },
+  "hoodie": {
+   "glb": "assets/dressing/hoodie/hoodie.glb",
+   "position": [
+    -0.86,
+    0.0,
+    -0.66
+   ],
+   "rotation_y_deg": 180,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.86,
+    0.66,
+    0.0
+   ],
+   "replaces": "new; same transform as the furniture task_chair (cloth-simmed on task_chair.glb; re-run item_hoodie.py if the chair changes)"
+  },
+  "shoe_mat": {
+   "glb": "assets/dressing/shoe_mat/shoe_mat.glb",
+   "position": [
+    -0.36,
+    0.0,
+    0.31
+   ],
+   "rotation_y_deg": 1.5,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.36,
+    -0.31,
+    0.0
+   ],
+   "replaces": "new"
+  },
+  "shoe": {
+   "glb": "models/shoe.glb",
+   "position": [
+    -0.27,
+    0.008,
+    0.3
+   ],
+   "rotation_y_deg": 168,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.27,
+    -0.3,
+    0.008
+   ],
+   "replaces": "moved (was by the wardrobe)"
+  },
+  "shoe_L": {
+   "glb": "models/shoe_L.glb",
+   "position": [
+    -0.45,
+    0.008,
+    0.33
+   ],
+   "rotation_y_deg": 193,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.45,
+    -0.33,
+    0.008
+   ],
+   "replaces": "moved (was by the wardrobe)"
+  },
+  "duffel": {
+   "glb": "assets/dressing/duffel/duffel.glb",
+   "position": [
+    0.47,
+    0.0,
+    1.06
+   ],
+   "rotation_y_deg": 90,
+   "scale": 1.0,
+   "blender_pos": [
+    0.47,
+    -1.06,
+    0.0
+   ],
+   "replaces": "replaces school_bag.glb (P_bag, 102k tris)"
+  },
+  "towel": {
+   "glb": "models/towel.glb",
+   "position": [
+    -0.2,
+    0.45,
+    1.05
+   ],
+   "rotation_y_deg": 176,
+   "scale": 1.0,
+   "blender_pos": [
+    -0.2,
+    -1.05,
+    0.45
+   ],
+   "replaces": "kept on the bed foot (old validated spot); set Z to the new bed top when the bed lands"
+  },
+  "plant_fiddle": {
+   "glb": "assets/dressing/plant_fiddle/plant_fiddle.glb",
+   "position": [
+    2.215,
+    0.0,
+    -1.375
+   ],
+   "rotation_y_deg": 0,
+   "scale": 1.0,
+   "blender_pos": [
+    2.215,
+    1.375,
+    0.0
+   ],
+   "replaces": "new (back-right corner, between wardrobe and back wall)"
+  },
+  "plant_pothos": {
+   "glb": "assets/dressing/plant_pothos/plant_pothos.glb",
+   "position": [
+    2.38,
+    1.55,
+    0.47
+   ],
+   "rotation_y_deg": -90,
+   "scale": 1.0,
+   "blender_pos": [
+    2.38,
+    -0.47,
+    1.55
+   ],
+   "replaces": "new (on the furniture floating shelfB, right wall)"
+  },
+  "boxing_gloves": {
+   "glb": "assets/dressing/boxing_gloves/boxing_gloves.glb",
+   "position": [
+    2.5,
+    1.66,
+    1.1
+   ],
+   "rotation_y_deg": -90,
+   "scale": 1.0,
+   "blender_pos": [
+    2.5,
+    -1.1,
+    1.66
+   ],
+   "replaces": "new (origin = wall hook mount; right wall)"
+  },
+  "finisher_medal": {
+   "glb": "assets/dressing/finisher_medal/finisher_medal.glb",
+   "position": [
+    2.16,
+    0.956,
+    0.3505
+   ],
+   "rotation_y_deg": 0,
+   "scale": 1.0,
+   "blender_pos": [
+    2.16,
+    -0.3505,
+    0.956
+   ],
+   "replaces": "new (origin = top of the bike handlebar tops; built in room orientation)"
+  },
+  "wall_clock": {
+   "glb": "assets/dressing/wall_clock/wall_clock.glb",
+   "position": [
+    -1.0,
+    2.17,
+    -1.6
+   ],
+   "rotation_y_deg": 0,
+   "scale": 1.0,
+   "blender_pos": [
+    -1.0,
+    1.6,
+    2.17
+   ],
+   "replaces": "new (origin = clock centre, back face on the wall)"
+  }
+ }
+}

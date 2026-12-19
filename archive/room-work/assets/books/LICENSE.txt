@@ -1,0 +1,10 @@
+Books, shelves, props: all geometry and textures made from scratch for this project (Python/PIL + Blender scripts in source/).
+No downloaded models or images. No publisher cover art or logos are reproduced; spine and cover designs are original type-only layouts.
+Book titles and author names are factual references to real published books.
+
+Fonts used to render the type into the textures (the fonts themselves are not shipped):
+- Crimson Pro, Libre Baskerville, Lora, IBM Plex Serif, IBM Plex Mono, Young Serif, Gloock, Instrument Serif, Instrument Sans,
+  Work Sans, Outfit, Bricolage Grotesque, Big Shoulders: SIL Open Font License 1.1 (OFL texts in source/fonts/)
+- Inter / Inter Display (Rasmus Andersson): SIL Open Font License 1.1
+- Caladea, Carlito (Google / tyPoland): SIL Open Font License 1.1
+Text rendered into images with OFL fonts may be used commercially; OK for a commercial portfolio.

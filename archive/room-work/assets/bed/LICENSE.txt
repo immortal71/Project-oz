@@ -1,0 +1,10 @@
+bed.glb is adapted from:
+  Title:   Messy bed 2.0 (with wall mounted backboard)
+  Author:  thethieme (https://sketchfab.com/thethieme)
+  URL:     https://sketchfab.com/3d-models/messy-bed-20-with-wall-mounted-backboard-a2b2645701c94fa49e65661806219c6b
+  Licence: CC Attribution 4.0 (CC BY 4.0) - commercial use allowed, author must be credited.
+  Credit line: "Messy bed 2.0 (with wall mounted backboard)" by thethieme, CC BY 4.0, modified (rescaled, retinted, new oak frame texture).
+Changes: non-uniform rescale to a 1.95 x 1.0 m single, rotated, recoloured (shared neutral fabric albedo + per-material tint), frame retextured with a procedural light-oak map generated here (no third-party texture), textures reduced to 2048 and WebP.
+
+Runner-up (downloaded and test-rendered, NOT shipped):
+  Bed Linen by niteris, https://sketchfab.com/3d-models/bed-linen-31e695688f7d40bd91703539f10f8d54, CC BY 4.0.

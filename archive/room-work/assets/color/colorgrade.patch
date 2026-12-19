@@ -1,0 +1,18 @@
+--- a/web/viewer/viewer.js	2026-12-15 17:59:00.188803740 +0000
++++ b/web/viewer/viewer.js	2026-12-15 17:59:00.233397203 +0000
+@@ -16,6 +16,7 @@
+ import { daylight } from '../src/daylight.js';
+ import { applyBake, setBakeIntensity } from '../src/bake.js';
+ import { W2_FILES, W2_DROP, placeWave2, finishWave2, isWave2, inpaintWall } from '../src/wave2.js';
++import { applyColor } from '../src/colorgrade.js';
+ 
+ const B = (x, y, z) => new THREE.Vector3(x, z, -y);
+ const DEG = Math.PI / 180;
+@@ -316,6 +317,7 @@
+     console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
+   } catch (e) { console.warn('bake failed', e); }
+ }
++applyColor(scene, renderer, roots, { grade, camera, controls }); // colour pass: backdrop, wall paint, cut caps, ground shadow, grade (src/colorgrade.js)
+ const clock = new THREE.Clock();
+ renderer.setAnimationLoop(() => {
+   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;

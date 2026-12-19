@@ -1,0 +1,88 @@
+{
+  "units": "metres, web/three.js coordinates (Y up, +Z toward the front of the room), same frame as web/src/room.js after B(x, y, z) = (x, z, -y)",
+  "assets": [
+    {
+      "file": "bookshelf_modern.glb",
+      "key": "bookshelf",
+      "position": [
+        1.45,
+        0.0,
+        -1.45
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1,
+      "blender_position": [
+        1.45,
+        1.45,
+        0.0
+      ],
+      "origin": "bottom-centre of the footprint (0.80 x 0.30 x 1.80 m); back face at local -Z 0.15 touches the back wall (wall face y = 1.6 in Blender)",
+      "replaces": "bookshelf.glb (place(\"bookshelf\", ..., [1.45, 1.6, 0]) in room.js). Note: the old shelf origin was also footprint-centre, so it sat 15 cm inside the back wall; this one is pulled forward to touch it.",
+      "nodes": "obj_bookshelf_frame (oak + white back), obj_bookshelf_books (all books, realtime-lit by the existing ^obj_bookshelf_books rule), obj_bookshelf_ownbook_1 / _2 (kept for main.js slide-out).",
+      "materials": "M_bkshelf_oak, M_bkshelf_back, M_books_shelf_spines|covers|paper. M_bookshelf_wood no longer exists, so daylight.js does not tint this shelf orange (intended)."
+    },
+    {
+      "file": "wall_shelf_a_books.glb",
+      "key": "shelfA + booksA",
+      "position": [
+        -1.0,
+        1.522,
+        -1.6
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1,
+      "blender_position": [
+        -1.0,
+        1.6,
+        1.522
+      ],
+      "origin": "bottom-centre of the back face of the 600 x 220 x 28 mm floating oak board (board top at 1.55 m, same as the old books)",
+      "replaces": "shelfA (wall_shelf.glb, pipe shelf) and booksA (shelf_books_a.glb). Remove both place() calls.",
+      "nodes": "obj_wallshelf_a_board, obj_wallshelf_a_books, spot_plant_wallshelf_a (empty: free spot for a small plant, left end)"
+    },
+    {
+      "file": "wall_shelf_b_books.glb",
+      "key": "shelfB + booksB",
+      "position": [
+        2.5,
+        1.522,
+        0.66
+      ],
+      "rotation_y_deg": -90,
+      "scale": 1,
+      "blender_position": [
+        2.5,
+        -0.66,
+        1.522
+      ],
+      "origin": "bottom-centre of the back face; with rotation_y_deg -90 the front faces -X (into the room) like the old shelfB",
+      "replaces": "shelfB (wall_shelf.glb clone) and booksB (shelf_books_b.glb). Remove both place() calls.",
+      "nodes": "obj_wallshelf_b_board, obj_wallshelf_b_books (running/boxing books, rolled hand wraps), obj_wallshelf_b_medal_ribbon + obj_wallshelf_b_medal (10K finisher medal hanging over the front edge, bottom at ~1.37 m)"
+    },
+    {
+      "file": "desk_book_stack.glb",
+      "key": "deskBooks (new)",
+      "position": [
+        -0.49,
+        0.75,
+        -1.272
+      ],
+      "rotation_y_deg": 0,
+      "scale": 1,
+      "blender_position": [
+        -0.49,
+        1.272,
+        0.75
+      ],
+      "origin": "bottom-centre of the stack footprint (0.28 x 0.20 x 0.12 m); spines face +Z (toward the chair and the camera)",
+      "replaces": "nothing (new). Fills the free strip at the right end of the desk: between the laptop (right edge x -0.645), the mug (back edge y 1.15), the research notebook (front edge y 1.367) and the desk edge (x -0.35). Clearance is only a few mm on each side, so check after placing.",
+      "nodes": "obj_desk_books"
+    }
+  ],
+  "room_js_snippet": [
+    "place('bookshelf', gltfs.bookshelf, [1.45, 1.45, 0]);           // bookshelf_modern.glb",
+    "place('shelfA', gltfs.wallA, [-1.0, 1.6, 1.522]);                // wall_shelf_a_books.glb (drop booksA)",
+    "place('shelfB', gltfs.wallB, [RIGHT_WALL, -0.66, 1.522], -90);   // wall_shelf_b_books.glb (drop booksB)",
+    "place('deskBooks', gltfs.deskBooks, [-0.49, 1.272, 0.75]);       // desk_book_stack.glb"
+  ]
+}

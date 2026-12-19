@@ -1,0 +1,11 @@
+# figure10: figure6 with strand hair + fabric polo (texture/material pass only)
+- figure10.glb: 5.45 MiB. Mesh, skin, rig, `typing` clip (animations[0]) and face unchanged from figure6. Since no vertex or weight changed, figure6's 0-penetration check still holds.
+- HAIR (AvatarHead atlas, now 2048): the hair mask comes from the dark albedo region with 3D limits. A strand direction field follows the head: radial from the crown, with a gravity bias and a whorl at the crown. LIC (line-integral convolution) of noise along that field gives fine strands plus clumps. Albedo is brown-black with low-frequency variation. Coverage tapers at the nape, sides and hairline so a lighter scalp shows through. The strands are also added to the head normal map. A new roughness map gives hair 0.58-0.66 and skin 0.48. KHR_materials_anisotropy (strength 0.3) uses a direction texture built from the same field, which three r170 supports.
+- POLO (2048): the source normal map is merged with a pique knit pattern (~4 px cells) and with sitting folds generated in 3D: lower-back bunching, diagonal drag folds from the armpits and soft upper-back folds. Seam ridges, stitch lines and hems sit just inside every UV-island edge. The new albedo is a lighter heathered navy (27,35,62) with cavity darkening and lighter stitches. Roughness 0.93, specular 0.3, light KHR_materials_sheen.
+- Rebuild: `python3 scripts/hairmask.py figure6.glb` (writes the UV position maps), then `hair10.py figure6.glb /home/agent/work/f10/head`, `polo10.py figure6.glb /home/agent/work/f10/top`, `build10.py figure6.glb /home/agent/work/f10/ figure10.glb`, then `integrate.sh`.
+- Integrated into /home/agent/work/w_fig10 (public + dist-viewer person.glb.txt/figure3.glb.txt). Renders are in before/ and after/: back, back34, story, face (the viewer's face cam still frames from behind), plus after/hairclose.
+## Limits
+- No hair cards: the silhouette is still the smooth sculpted shell, so the outline stays clean and helmet-like.
+- The shoulders were not changed (deform left as is).
+- Anisotropy direction and normal-map Y follow the glTF convention; three's derivative TBN may mirror them. The strands run mostly vertical in UV, so this is barely visible.
+- From afar the fabric folds are subtle. Most of what reads is the heather and sheen.

@@ -1,0 +1,11 @@
+# figure11: figure10 with a clean nape and a longer, slimmer neck
+- figure11.glb: 5.35 MiB. Built from figure10.glb. Face, hair top, polo, hands, rig, weights and the `typing` timing are unchanged.
+- HAIRLINE (head atlas, hair11.py = hair10.py plus a nape pass): on the back of the head (z<0.105) the hair stops at a neat, rounded, tapered line (y = 1.272 + 0.016*xc^2, bind space) with an 8 mm fade. Above the line the hair is full density. Under the fade the scalp is shaded skin, not brown. Below the line, on the neck and behind the ears, the albedo is skin filled from the clean neck and ear skin (a multi-scale normalised blur), so it matches the face and ears. Three fixes remove the old dark marks: figure6's grey halo around the hair, the dark texels on the back UV seam, and the pixels outside the UV islands, which are padded. Strand normal, roughness and anisotropy go to zero below the line automatically.
+- NECK (build11.py): 386 AvatarHead verts at the back of the neck are pulled toward the neck axis in bind space: z by 15% (up to 10.5 mm) and x by 8%. This fades out over the occiput (y 1.25-1.30) and leaves the throat and chin alone. Skin weights are untouched.
+- HEAD PITCH: every `head` rotation key is post-multiplied by a 9 deg chin-up rotation about the head's own X axis (qx 0.272 -> 0.198). The yaw stays, so he still faces the screen.
+- Check (isect.py, Blender, frames 1/31/61/91/121): head verts within 2 mm of the polo drop from about 110 to 8. The verts under the collar drop from about 99 to 59; these are the neck tucked inside the shirt. No new intersections.
+- Rebuild (from scripts/): `python3 hair11.py ../../figure6/figure6.glb /home/agent/work/f11/head`, then `python3 build11.py ../../figure10/figure10.glb /home/agent/work/f11/ ../figure11.glb`, then `bash integrate.sh` (w_fig11), then `bash shots.sh OUT`. hair11.py needs /home/agent/work/f10/headmaps.npz from figure10's hairmask.py (a copy is in scripts/).
+- Renders: before/ and after/ hold back34 (the complained view), back and side. after/*_t2/_t3 are other loop times.
+## Limits
+- The hair is still a texture on the sculpted shell, so the outline at the nape stays smooth (no stray hairs).
+- A small gap may show between the slimmer neck and the collar from very steep angles. None shows in the 3 views.
