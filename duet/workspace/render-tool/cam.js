@@ -1,0 +1,1 @@
+(() => { const R = window.__room; const c = R.camera.position, t = R.controls.target; return `cam three ${c.toArray().map(x=>x.toFixed(3))} tgt ${t.toArray().map(x=>x.toFixed(3))} fov ${R.camera.fov} | blender cam=${[c.x,-c.z,c.y].map(x=>x.toFixed(3))},${[t.x,-t.z,t.y].map(x=>x.toFixed(3))}`; })()

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D student room (live viewer)</title>
+<meta name="description" content="An interactive 3D model of a small bedroom at night with a person coding at a desk, a telescope, chessboard, bookshelf, bike and a staircase. Drag to orbit, scroll to zoom, double-click an object to fly to it. Like a dollhouse or movie-set cutaway viewer with no text.">
+<style>
+html,body{margin:0;height:100%;background:#0b0f1a;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#ld{position:fixed;left:0;top:0;height:2px;width:0;background:#e9b872;transition:width .2s,opacity .6s}
+</style>
+  <script type="module" crossorigin src="./assets/index-v20.js"></script>
+  <script type="module" src="./assets/tweaks.js"></script>
+  <script type="module" src="./assets/prints.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas><div id="ld"></div>
+</body>
+</html>
