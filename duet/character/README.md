@@ -28,3 +28,10 @@ The viewer's own placement (seat position and turn) stays as it is. The pose alr
 ## Renders
 
 `renders/`: side, back, front right, front left and hands, all in the room.
+
+## Source files (`source/`)
+
+- `rb_posed.blend`: the posed Blender scene that `rb_export.py` opens.
+- `rb_body_*` and `rb_head_*`: the Rocketbox colour, normal and ORM textures as extracted. The upload versions with the logo painted out are in `textures/`.
+- The original FBX is not copied here. It is `Assets/Avatars/Adults/Male_Adult_17/Export/Male_Adult_17.fbx` in the Rocketbox repository.
+- `build/rb_bbox.py`, `rb_bones.py`, `rb_inspect.py`, `rb_ref.py` and `rb_ref2.py` are the inspection helpers used while fitting the pose.
