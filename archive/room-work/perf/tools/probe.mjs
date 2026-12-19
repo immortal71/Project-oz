@@ -1,0 +1,21 @@
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const [,, label, w, h, mobile] = process.argv;
+const b = await chromium.launch({ args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport:{width:+w,height:+h}, deviceScaleFactor: mobile==='m' ? 3 : 1, isMobile: mobile==='m', hasTouch: mobile==='m' });
+const p = await ctx.newPage();
+const t0 = Date.now();
+p.on('pageerror', e=>console.log('pageerror', e.message.slice(0,200)));
+await p.goto('http://127.0.0.1:5197/', { waitUntil:'load' });
+await p.waitForFunction(()=>window.__room, null, {timeout:600000});
+const loadMs = Date.now()-t0;
+const res = await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>({n:e.name.split('/').slice(-1)[0].split('?')[0], type:e.initiatorType, enc:e.encodedBodySize, dec:e.decodedBodySize})));
+const info = await p.evaluate(()=>{ const r=window.__room.renderer; const i=r.info; const sm=r.shadowMap; const pr=r.getPixelRatio(); let lights=[]; window.__room.scene.traverse(o=>{ if(o.isLight) lights.push([o.type,o.castShadow,o.intensity,o.shadow?o.shadow.mapSize.x:0]); }); let casters=0, meshes=0, prims=0; window.__room.scene.traverse(o=>{ if(o.isMesh){meshes++; if(o.castShadow) casters++;} }); return {pr, lights, meshes, casters, gpuMem: i.memory, programs: i.programs?.length}; });
+// let a few frames run and sample info at a mid-scroll stop
+await p.waitForTimeout(3000);
+const frameInfo = await p.evaluate(()=>new Promise(res=>{ const r=window.__room.renderer; r.info.autoReset=false; r.info.reset(); let n=0; const f=()=>{ if(++n<30){ requestAnimationFrame(f);} else res({calls:r.info.render.calls, tris:r.info.render.triangles, frames:n}); }; requestAnimationFrame(f); }));
+console.log(JSON.stringify({label, loadMs, info, frameInfo}, null, 1));
+const glb = res.filter(r=>/\.(glb|bin|webp|hdr|json|woff2|js|css)$/.test(r.n) || /\.txt$/.test(r.n));
+let tot=0; for (const r of glb) tot += (r.enc||0);
+console.log('TRANSFER_SUM_BYTES', tot, 'entries', glb.length);
+for (const r of glb) console.log(r.n, r.enc, r.type);
+await b.close();

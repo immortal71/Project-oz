@@ -1,0 +1,152 @@
+{
+ "label": "desktop",
+ "loadMs": 21087,
+ "info": {
+  "pr": 1,
+  "lights": [
+   [
+    "SpotLight",
+    true,
+    0,
+    1024
+   ],
+   [
+    "PointLight",
+    false,
+    0,
+    512
+   ],
+   [
+    "DirectionalLight",
+    true,
+    0,
+    1024
+   ],
+   [
+    "DirectionalLight",
+    false,
+    0,
+    512
+   ],
+   [
+    "PointLight",
+    false,
+    0,
+    512
+   ],
+   [
+    "SpotLight",
+    false,
+    0,
+    512
+   ],
+   [
+    "HemisphereLight",
+    false,
+    0,
+    0
+   ],
+   [
+    "PointLight",
+    false,
+    0,
+    512
+   ],
+   [
+    "HemisphereLight",
+    false,
+    0.62,
+    0
+   ],
+   [
+    "DirectionalLight",
+    true,
+    3.3,
+    2048
+   ],
+   [
+    "DirectionalLight",
+    false,
+    0.5,
+    512
+   ],
+   [
+    "PointLight",
+    false,
+    1.6,
+    512
+   ],
+   [
+    "DirectionalLight",
+    true,
+    0.8,
+    1024
+   ]
+  ],
+  "meshes": 410,
+  "casters": 390,
+  "gpuMem": {
+   "geometries": 333,
+   "textures": 119
+  },
+  "programs": 46
+ },
+ "frameInfo": {
+  "calls": 50851,
+  "tris": 48129498,
+  "frames": 30
+ }
+}
+TRANSFER_SUM_BYTES 13635162 entries 52
+main.js 216383 script
+300.css 3782 script
+300-italic.css 3796 script
+400.css 3782 script
+400.css 2356 script
+600.css 2356 script
+style.css 10004 script
+three.js 15861 script
+three_examples_jsm_loaders_GLTFLoader__js.js 101010 script
+three_examples_jsm_libs_meshopt_decoder__module__js.js 25031 script
+three_examples_jsm_environments_RoomEnvironment__js.js 3582 script
+gsap_ScrollTrigger.js 106522 script
+gsap.js 170690 script
+gsap_ScrollToPlugin.js 7769 script
+content.js 27647 script
+starView.js 2789 script
+cityView.js 3415 script
+daylight.js 68628 script
+room.js 43735 script
+chunk-UG26MVNH.js 1228155 script
+_stub.js 11588 script
+literata-latin-300-italic.woff2 21944 css
+barlow-semi-condensed-latin-400-normal.woff2 22300 css
+room__layout.json 6040 fetch
+manifest.json 848 fetch
+desk_props__scramble.json 661 fetch
+chess__position.json 3313 fetch
+avatar__placement.json 1775 fetch
+room.glb 2962504 fetch
+desk.glb 113328 fetch
+laptop.glb 430116 fetch
+lamp.glb 92932 fetch
+rubiks_cube.glb 131064 fetch
+coffee_mug.glb 52816 fetch
+chess.glb 1473492 fetch
+whiteboard.glb 90756 fetch
+telescope.glb 101244 fetch
+bookshelf.glb 225980 fetch
+dresser.glb 204848 fetch
+pen_cup.glb 52552 fetch
+sticky_notes.glb 69912 fetch
+person.glb 482108 fetch
+walnut_chair.glb 168904 fetch
+platform_bed.glb 304632 fetch
+wardrobe.glb 139684 fetch
+road_bike.glb 1711376 fetch
+wall_shelf.glb 321776 fetch
+shelf_books_a.glb 899864 fetch
+shelf_books_b.glb 851796 fetch
+school_bag.glb 434868 fetch
+wall_calendar.glb 162332 fetch
+research_notebook.glb 40516 fetch

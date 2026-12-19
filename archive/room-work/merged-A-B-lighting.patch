@@ -1,0 +1,224 @@
+diff --git a/web/public/data/manifest.json b/web/public/data/manifest.json
+index edd913c..db18b83 100644
+--- a/web/public/data/manifest.json
++++ b/web/public/data/manifest.json
+@@ -1,6 +1,6 @@
+ {
+- "built": "2026-12-12T14:19:55.623Z",
+- "bytes": 14875556,
++ "built": "2026-12-15T10:29:17.130Z",
++ "bytes": 14875552,
+  "sizes": {
+   "avatar.glb": 2254812,
+   "bike.glb": 909088,
+@@ -17,7 +17,7 @@
+   "dresser.glb": 204848,
+   "lamp.glb": 92932,
+   "laptop.glb": 430116,
+-  "person.glb": 482112,
++  "person.glb": 482108,
+   "platform_bed.glb": 304632,
+   "research_notebook.glb": 40516,
+   "road_bike.glb": 1711376,
+diff --git a/web/src/daylight.js b/web/src/daylight.js
+index 1c266c3..4c3b2e3 100644
+--- a/web/src/daylight.js
++++ b/web/src/daylight.js
+@@ -11,7 +11,7 @@ function oakFloor() {
+   const W = 1024, col = W / 4, pitch = 96, H = pitch * 10;
+   const c = document.createElement('canvas'); c.width = W; c.height = H;
+   const g = c.getContext('2d');
+-  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 45 + rnd() * 7, h: 31 + rnd() * 3, s: 25 + rnd() * 6, seed: 1 + Math.floor(rnd() * 1e6) }));
++  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 52 + rnd() * 5, h: 31 + rnd() * 3, s: 27 + rnd() * 5, seed: 1 + Math.floor(rnd() * 1e6) }));
+   for (let i = 0; i < 4; i++) {
+     const x0 = i * col, rise = i % 2 ? -col : col;
+     g.save(); g.beginPath(); g.rect(x0, 0, col, H); g.clip();
+@@ -23,14 +23,14 @@ function oakFloor() {
+       const r = seeded(t.seed);
+       for (let n = 0; n < 16; n++) { // grain runs along the plank
+         const off = r() * pitch;
+-        g.strokeStyle = `hsla(${t.h - 4}, 40%, ${r() < 0.6 ? 26 : 66}%, ${0.08 + r() * 0.16})`; g.lineWidth = 0.6 + r() * 2.2;
++        g.strokeStyle = `hsla(${t.h - 3}, 32%, ${r() < 0.6 ? 44 : 72}%, ${0.04 + r() * 0.07})`; g.lineWidth = 0.6 + r() * 2.2;
+         g.beginPath(); g.moveTo(x0, y + off); g.quadraticCurveTo(x0 + col / 2, y + off + rise / 2 + (r() - 0.5) * 14, x0 + col, y + off + rise); g.stroke();
+       }
+       g.restore();
+-      path(); g.strokeStyle = 'rgba(62,38,18,.55)'; g.lineWidth = 1.6; g.stroke();
++      path(); g.strokeStyle = 'rgba(92,62,36,.38)'; g.lineWidth = 1.4; g.stroke();
+     }
+     g.restore();
+-    g.fillStyle = 'rgba(62,38,18,.6)'; g.fillRect(x0, 0, 1.6, H);
++    g.fillStyle = 'rgba(92,62,36,.38)'; g.fillRect(x0, 0, 1.4, H);
+   }
+   const t = new THREE.CanvasTexture(c);
+   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+@@ -70,28 +70,34 @@ function morning() {
+ 
+ /** Call once, after the room has been restyled and every other light has been added. */
+ export function daylight({ scene, renderer, room, mobile = false }) {
+-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+-  renderer.toneMappingExposure = 0.92;
++  renderer.toneMapping = THREE.AgXToneMapping;
++  renderer.toneMappingExposure = 0.9;
+   scene.background = new THREE.Color(0xc9c1b4);
+   scene.environmentIntensity = 0.32;
+ 
+   scene.traverse((o) => { if (o.isLight) o.intensity = 0; }); // the night rig
+-  scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x8a6c4c, 0.95));
+-  const sun = new THREE.DirectionalLight(0xffedd0, 3.0);
+-  sun.position.copy(B(1.7, 5.2, 4.0)); sun.target.position.copy(B(-0.1, 0.1, 0));
++  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x9a7a58, 0.62)); // cool sky above, warm floor bounce below
++  const sun = new THREE.DirectionalLight(0xffe2b8, 3.3);
++  sun.position.copy(B(-0.9, 5.2, 6.3)); sun.target.position.copy(B(-0.1, 0.1, 0)); // ~50 deg: the window patch lands on open floor
+   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 14 });
+-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
+-  const fill = new THREE.DirectionalLight(0xfff4e6, 0.85);
++  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 12 });
++  sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
++  const fill = new THREE.DirectionalLight(0xe6eeff, 0.5); // cool sky fill from the open front
+   fill.position.copy(B(-1.6, -5, 3.6));
+-  const bounce = new THREE.PointLight(0xfff1dc, 2.2, 8, 2);
++  const bounce = new THREE.PointLight(0xffe6c4, 1.6, 8, 2); // sun-struck floor bouncing warm light up
+   bounce.position.copy(B(0.4, -0.3, 2.5));
+-  scene.add(sun, sun.target, fill, bounce);
++  // top-down occluder: its shadow darkens the floor under furniture, a cheap runtime stand-in for baked AO
++  const contact = new THREE.DirectionalLight(0xfff6ea, 0.8);
++  contact.position.copy(B(-0.1, 0.1, 5)); contact.target.position.copy(B(-0.1, 0.1, 0));
++  contact.castShadow = !mobile; contact.shadow.mapSize.setScalar(1024);
++  Object.assign(contact.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 7 });
++  contact.shadow.bias = -0.0005; contact.shadow.normalBias = 0.02; contact.shadow.radius = 8;
++  scene.add(sun, sun.target, fill, bounce, contact, contact.target);
+ 
+   scene.traverse((o) => {
+     if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 7) {
+       o.material.map = morning(); o.material.color.set(0xffffff); o.material.needsUpdate = true;
+-      o.scale.set(0.52, 0.62, 1);
++      o.scale.set(0.52, 0.62, 1); o.castShadow = false; // the backdrop must not block the sun
+     }
+   });
+   scene.traverse((o) => { // matte the laptop screen and its glass surround so daylight does not wash out the code
+@@ -99,24 +105,39 @@ export function daylight({ scene, renderer, room, mobile = false }) {
+     if (!m || !/^M_laptop_(screen|bezel_glass)$/.test(m.name)) return;
+     m.roughnessMap = null; m.metalnessMap = null; m.roughness = 1; m.metalness = 0; m.envMapIntensity = 0; m.needsUpdate = true;
+   });
++  // soft sun haze from the window along the sun's direction: two crossed gradient planes, no hard edges
++  const hz = document.createElement('canvas'); hz.width = 128; hz.height = 256;
++  { const g = hz.getContext('2d'), im = g.createImageData(128, 256);
++    for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) {
++      const u = (x / 127 - 0.5) * 2, v = y / 255, along = Math.pow(Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.02)), 1.5) * (1 - v * 0.5);
++      const a = Math.exp(-u * u * 3.2) * along, i = (y * 128 + x) * 4;
++      im.data.set([255, 226, 176, Math.round(255 * a)], i);
++    }
++    g.putImageData(im, 0, 0); }
++  const hazeTex = new THREE.CanvasTexture(hz); hazeTex.colorSpace = THREE.SRGBColorSpace;
++  const haze = new THREE.Group(), hmat = new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.16, toneMapped: false });
++  const HL = 2.6, hgeo = new THREE.PlaneGeometry(1.0, HL).translate(0, HL / 2, 0).rotateX(Math.PI / 2); // long axis along +Z
++  for (const r of [0, Math.PI / 2]) { const pl = new THREE.Mesh(hgeo, hmat); pl.rotation.z = r; pl.castShadow = pl.receiveShadow = false; haze.add(pl); }
++  haze.position.set(0.3, 1.5, -1.58); haze.lookAt(haze.position.clone().add(sun.target.position.clone().sub(sun.position)));
++  haze.renderOrder = 5; scene.add(haze);
+   if (!room) return;
+ 
+   scene.updateMatrixWorld(true);
+   const painted = new Set();
+-  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.48, metalness: 0 });
++  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.6, metalness: 0, envMapIntensity: 0.5 });
+   room.scene.traverse((o) => {
+     if (!o.isMesh) return;
+     const m = o.material, name = `${o.name} ${o.parent?.name || ''}`;
+     if (/obj_room_floor/.test(name)) { // planar UVs so the pattern keeps its real size on the widened floor
+       const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2), v = new THREE.Vector3();
+-      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); uv.set([v.x / 1.2, v.z / 1.125], i * 2); }
++      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); uv.set([v.x / 2.1, v.z / 1.97], i * 2); }
+       o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+       o.material = oak; o.receiveShadow = true;
+     } else if (/obj_room_rug/.test(name)) {
+       m.map = null; m.color.setRGB(0.80, 0.76, 0.68, THREE.SRGBColorSpace); m.roughness = 1; m.needsUpdate = true;
+     } else if (/wall_plaster/.test(m.name) && !painted.has(m)) {
+       painted.add(m);
+-      m.map = null; m.color.setRGB(0.91, 0.89, 0.85, THREE.SRGBColorSpace); m.envMapIntensity = 0.5;
++      m.map = null; m.color.setRGB(0.95, 0.92, 0.86, THREE.SRGBColorSpace); m.envMapIntensity = 0.5;
+       const before = m.onBeforeCompile;
+       m.onBeforeCompile = (sh, r) => { // the back wall (behind desk and window) is painted sage
+         before.call(m, sh, r);
+@@ -125,10 +146,21 @@ export function daylight({ scene, renderer, room, mobile = false }) {
+           .replace('#include <project_vertex>', '#include <project_vertex>\n vAccentP = (modelMatrix * vec4(transformed,1.0)).xyz; vAccentN = normalize(mat3(modelMatrix) * objectNormal);');
+         sh.fragmentShader = sh.fragmentShader
+           .replace('#include <common>', '#include <common>\nvarying vec3 vAccentP; varying vec3 vAccentN;')
+-          .replace('#include <color_fragment>', '#include <color_fragment>\n if (vAccentP.z < -1.45 && abs(vAccentN.z) > 0.7) diffuseColor.rgb *= vec3(0.34, 0.45, 0.36);');
++          .replace('#include <color_fragment>', '#include <color_fragment>\n if (vAccentP.z < -1.45 && abs(vAccentN.z) > 0.7) diffuseColor.rgb *= vec3(0.50, 0.66, 0.50);');
+       };
+       m.customProgramCacheKey = () => 'sage-accent';
+       m.needsUpdate = true;
+     }
+   });
++
++  // palette tint pass: one oak/walnut family, one sage accent, warm off-white; colour multipliers only
++  const tinted = new Set();
++  scene.traverse((o) => {
++    if (!o.isMesh || Array.isArray(o.material) || tinted.has(o.material)) return;
++    const m = o.material, set = (r, g, b, rough) => { tinted.add(m); m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); if (rough != null) m.roughness = rough; m.needsUpdate = true; };
++    if (m.name === 'Scene_-_Root') set(2.5, 2.1, 1.75, 0.8);        // wardrobe: near-black to mid walnut
++    else if (m.name === 'Material' && m.map) { m.map = null; set(0.2, 0.27, 0.21, 0.9); } // bed upholstery: the sage accent
++    else if (m.name === 'M_bookshelf_wood') set(1.9, 1.6, 1.3);   // bookcase to the same wood family
++    else if (m.name === 'M_room_wood' || m.name === 'M_room_wood_dark') set(1.6, 1.4, 1.2);
++  });
+ }
+diff --git a/web/src/room.js b/web/src/room.js
+index 23dd5a9..2e6fc38 100644
+--- a/web/src/room.js
++++ b/web/src/room.js
+@@ -43,7 +43,11 @@ export function restyleRoom(gltf, scene) {
+   // the stairs and the window sit left of that line, so they do not move
+   const v = new THREE.Vector3(), inv = new THREE.Matrix4();
+   room.traverse((o) => {
+-    if (REPLACED.test(o.name)) o.visible = false;
++    if (REPLACED.test(o.name) || /^pl001/.test(o.name)) o.visible = false; // pl001 = the wall socket
++    if (o.isMesh && /cutface/.test((Array.isArray(o.material) ? o.material[0] : o.material)?.name || '')) {
++      // one clean, consistent cut-edge colour for wall tops, wall ends and the floor slab (a warm charcoal poche)
++      const m = o.material.clone(); m.map = null; m.color.setRGB(0.16, 0.145, 0.13, THREE.SRGBColorSpace); m.roughness = 0.9; m.metalness = 0; m.envMapIntensity = 0.3; o.material = m;
++    }
+     if (!o.isMesh || /stair_sidewall/.test(o.name)) return; // the wall under the stairs would stretch into a slab
+     const geo = o.geometry.clone(), src = geo.attributes.position, out = new Float32Array(src.count * 3);
+     inv.copy(o.matrixWorld).invert();
+diff --git a/web/viewer/viewer.js b/web/viewer/viewer.js
+index b666daf..49f107f 100644
+--- a/web/viewer/viewer.js
++++ b/web/viewer/viewer.js
+@@ -47,7 +47,10 @@ if (!DAY) (async () => {
+     tex.dispose();
+   } catch (e) { console.warn('hdri', e); }
+ })();
+-const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.02, 80);
++// hero framing: long lens, ~35 deg elevation, a touch right of front so the window/desk read as the focal point
++const HERO = { fov: 32, az: 8, el: 35, dist: 8.6, tgt: [0.3, -0.05, 1.2] };
++const heroPos = () => { const a = HERO.az * DEG, e = HERO.el * DEG, t = HERO.tgt; return B(t[0] + HERO.dist * Math.sin(a) * Math.cos(e), t[1] - HERO.dist * Math.cos(a) * Math.cos(e), t[2] + HERO.dist * Math.sin(e)); };
++const camera = new THREE.PerspectiveCamera(HERO.fov, innerWidth / innerHeight, 0.02, 80);
+ 
+ // lights (same as the site)
+ const lampSpot = new THREE.SpotLight(0xffb070, 6, 0, 60 * DEG, 0.8, 2);
+@@ -124,12 +127,14 @@ scene.traverse((o) => {
+ });
+ restyleRoom(gl.room, scene);
+ if (DAY) daylight({ scene, renderer, room: gl.room, mobile: isMobile });
++// the sky card must sit just behind the window; from a high camera the old far-away card poked out above the wall top
++scene.traverse((o) => { if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 7) { o.position.copy(B(0.3, 2.35, 1.5)); o.scale.set(0.3, 0.42, 1); } });
+ let mixer = null;
+ if (gl.avatar) { const a = gl.avatar.animations?.[0]; if (a) { mixer = new THREE.AnimationMixer(gl.avatar.scene); mixer.clipAction(a).play(); } gl.avatar.scene.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); }
+ // camera + controls: dollhouse start, free orbit, double-click an object to fly to it
+ const controls = new OrbitControls(camera, canvas);
+-controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.25; controls.maxDistance = 12; controls.maxPolarAngle = Math.PI * 0.62; controls.zoomToCursor = true;
+-camera.position.copy(B(1.15, -4.9, 2.55)); controls.target.copy(B(0.2, 0.15, 0.75)); controls.update();
++controls.enableDamping = true; controls.dampingFactor = 0.07; controls.minDistance = 0.25; controls.maxDistance = 20; controls.maxPolarAngle = Math.PI * 0.62; controls.zoomToCursor = true;
++camera.position.copy(heroPos()); controls.target.copy(B(...HERO.tgt)); controls.update();
+ let fly = null; const ease = (f) => (f < .5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2);
+ const flyTo = (target, pos) => { fly = { t: 0, a: controls.target.clone(), b: target, pa: camera.position.clone(), pb: pos }; };
+ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+@@ -145,7 +150,7 @@ canvas.addEventListener('dblclick', (e) => {
+   if (key === 'avatar') dir = B(0.25, -1, 0.55).normalize(); // always look from behind: the face is not ready to be seen up close
+   flyTo(key && key !== 'room' ? c : hit.point.clone(), (key && key !== 'room' ? c : hit.point).clone().add(dir.multiplyScalar(Math.max(0.5, size * 1.3))));
+ });
+-addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(0.2, 0.15, 0.75), B(1.15, -4.9, 2.55)); });
++addEventListener('keydown', (e) => { if (e.key === 'Home' || e.key === '0') flyTo(B(...HERO.tgt), heroPos()); });
+ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); gtao.setSize(innerWidth, innerHeight); });
+ 
+ const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
