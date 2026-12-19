@@ -58,13 +58,32 @@ g -= nor * (g * nor).sum(1, keepdims=True); g /= np.linalg.norm(g, axis=1, keepd
 ok = (fr < 0.2) & (samp(mask, uv) > 0.75)
 pos, nor, uv, g, fr, front = pos[ok], nor[ok], uv[ok], g[ok], fr[ok], front[ok]; n = len(pos); print('cards after edge trim', n)
 # random swirl
-ang = rng.normal(0, 0.28, n); side = np.cross(nor, g); g = g * np.cos(ang)[:, None] + side * np.sin(ang)[:, None]
+ang = rng.normal(0, 0.45, n); side = np.cross(nor, g); g = g * np.cos(ang)[:, None] + side * np.sin(ang)[:, None]
+# v24c clumps: strands gather into small tufts that share a tip, like real short hair
+K = max(1, n // 7); seeds = rng.choice(n, K, replace=False)
+from scipy.spatial import cKDTree
+lab = cKDTree(pos[seeds]).query(pos)[1]
+tipc = pos[seeds] + g[seeds] * 0.03
+pull = tipc[lab] - pos; pull -= nor * (pull * nor).sum(1, keepdims=True); pull /= np.linalg.norm(pull, axis=1, keepdims=True) + 1e-9
+g = g * 0.55 + pull * 0.45; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
 side = np.cross(nor, g); side /= np.linalg.norm(side, axis=1, keepdims=True)
 # length: longer on top, short back and sides (height above the ear line)
 hgt = np.clip((pos[:, 1] - (top - 0.13)) / 0.11, 0, 1)
 L = (0.016 + 0.028 * hgt ** 1.3) * rng.uniform(0.75, 1.15, n) * (1 - 0.55 * fr) * (1 - 0.45 * front) * np.clip((samp(mask, uv) - 0.6) / 0.4, 0.25, 1) ** 1.5
 Wd = (0.0042 + 0.0028 * hgt) * rng.uniform(0.8, 1.2, n)
 LIFT = (0.0020 + 0.0032 * hgt) * (1 - 0.6 * fr) * (1 - 0.65 * front)     # how far the tip stands off the scalp (volume)
+# v24c wisps: a few hundred thin, longer strands that stand a little further off the head on top and near
+# the edges, so the outline breaks up a few millimetres instead of reading as a smooth helmet
+mv2 = samp(mask, uv)
+wt = np.where((hgt > 0.45) & (front < 0.5))[0]; we = np.where(mv2 < 0.9)[0]
+pick = np.array([], dtype=int)  # wisps tried and dropped: at room distance they read as floating specks
+def ext(a, b): return np.concatenate([a, b], 0)
+ang2 = rng.normal(0, 0.35, len(pick)) if len(pick) else np.zeros(0); g2 = g[pick] * np.cos(ang2)[:, None] + side[pick] * np.sin(ang2)[:, None]
+side2 = np.cross(nor[pick], g2); side2 /= np.linalg.norm(side2, axis=1, keepdims=True)
+pos, nor, uv, hgt = ext(pos, pos[pick]), ext(nor, nor[pick]), ext(uv, uv[pick]), ext(hgt, hgt[pick])
+g, side = ext(g, g2), ext(side, side2)
+L = ext(L, L[pick] * rng.uniform(1.0, 1.35, len(pick))); Wd = ext(Wd, Wd[pick] * 0.45); LIFT = ext(LIFT, LIFT[pick] * 2.4 + 0.002)
+n = len(pos); print('cards with wisps', n)
 SEG = 5
 verts, norms, uvs, cols, idx = [], [], [], [], []
 root_col = samp(hcol, uv)
@@ -72,7 +91,7 @@ root_col = samp(hcol, uv)
 # one hair colour (the median of the painted hair) with a little per-card variation, never the skin at the hairline
 sel = hcol[mask > 0.85]; med = np.median(sel, axis=0); print('hair median', (med * 255).round())
 rc = np.clip(root_col, 0, 1); dark = (rc @ np.array([0.3, 0.59, 0.11])) < (med @ np.array([0.3, 0.59, 0.11])) * 1.25
-base = np.where(dark[:, None], 0.5 * rc + 0.5 * med, med) * 1.12
+base = np.tile(np.array([94, 66, 48]) / 255.0, (n, 1))  # v24c: one natural mid-dark brown, matched to the shells
 tone = rng.uniform(0.85, 1.12, n)[:, None]
 for k in range(n):
     p0, nn, gg, sd = pos[k] - nor[k] * 0.0012, nor[k], g[k], side[k]

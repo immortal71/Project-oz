@@ -22,20 +22,21 @@ fix('face skin', () => {
   if (!head) throw new Error('head missing');
   const m = mats(head).find(x => x.name === 'M_avatar_head');
   const num = (k, d) => { const v = params.get(k); return v === null ? d : Number(v); };
-  const WRAP = num('fwrap', 0.16), TONE = num('ftone', 1.0);
+  const WRAP = num('fwrap', 0.16), TONE = num('ftone', 1.25);
+  const pores = new THREE.TextureLoader().load(new URL('./polish_face/skin_pores.png', import.meta.url).href); pores.wrapS = pores.wrapT = 1000; pores.colorSpace = ''; pores.anisotropy = 8;
   new THREE.TextureLoader().load(new URL('./polish_face/skin_tone.png', import.meta.url).href, tex => {
     tex.flipY = false; tex.colorSpace = ''; tex.needsUpdate = true;
     const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, rr) => {
       if (prev && prev !== THREE.Material.prototype.onBeforeCompile) prev.call(m, sh, rr);
-      sh.uniforms.uSkinTone = { value: tex }; sh.uniforms.uSkinWrap = { value: WRAP }; sh.uniforms.uSkinAmt = { value: TONE }; sh.uniforms.uEyeLift = { value: num('feye', 1) };
+      sh.uniforms.uSkinTone = { value: tex }; sh.uniforms.uSkinWrap = { value: WRAP }; sh.uniforms.uSkinAmt = { value: TONE }; sh.uniforms.uEyeLift = { value: num('feye', 1) }; sh.uniforms.uPores = { value: pores }; sh.uniforms.uPoreAmt = { value: num('fpore', 0.9) };
       const lp = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
         'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
         'vec3 skW = uSkinWrap * vec3( 1.0, 0.42, 0.28 ) * skinSSS;\n' +
         '\tvec3 skIrr = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + skW ) / ( 1.0 + skW ) ) * directLight.color;\n' +
         '\treflectedLight.directDiffuse += skIrr * BRDF_Lambert( material.diffuseColor );');
       if (lp === THREE.ShaderChunk.lights_physical_pars_fragment) throw new Error('wrap hook not found');
-      sh.fragmentShader = 'uniform sampler2D uSkinTone; uniform float uSkinWrap; uniform float uSkinAmt; uniform float uEyeLift; float skinSSS = 0.0; float eyeFlat = 0.0;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform sampler2D uSkinTone; uniform float uSkinWrap; uniform float uSkinAmt; uniform float uEyeLift; float skinSSS = 0.0; float eyeFlat = 0.0; uniform sampler2D uPores; uniform float uPoreAmt; float noseW = 0.0;\n' + sh.fragmentShader
         .replace('#include <lights_physical_pars_fragment>', lp)
         .replace('#include <map_fragment>', '#include <map_fragment>\n' +
           'vec4 skTone = texture2D( uSkinTone, vMapUv );\n' +
@@ -55,12 +56,16 @@ fix('face skin', () => {
           'float scW = smoothstep( 0.36, 0.46, scR ) * ( 1.0 - smoothstep( 0.80, 0.95, scR ) ) * uEyeLift;\n' +
           'float scL = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );\n' +
           'diffuseColor.rgb = mix( diffuseColor.rgb, vec3( scL * 1.08, scL * 1.04, scL * 1.0 ) * 1.12, scW * 0.75 );\n' +
-          'eyeFlat = ueW;')
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - 0.7 * clamp( eyeFlat, 0.0, 1.0 ) );'))
+          'eyeFlat = ueW;\n' +
+          // v24c: calmer nose tip (less pink, less shine) so it does not read as plastic
+          'noseW = 1.0 - smoothstep( 0.35, 1.0, length( ( vMapUv - vec2( 0.5, 0.348 ) ) / vec2( 0.042, 0.036 ) ) );\n' +
+          'float nsL = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) );\n' +
+          'diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.87, 0.86 ), noseW * 0.75 );')
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * ( 1.0 - 0.7 * clamp( eyeFlat, 0.0, 1.0 ) );\n mapN.xy += ( texture2D( uPores, vMapUv * 40.0 ).xy * 2.0 - 1.0 ) * uPoreAmt * skinSSS;'))
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' +
-          'roughnessFactor = mix( roughnessFactor, skTone.a * 0.5 + 0.35, uSkinAmt );');
+          'roughnessFactor = mix( roughnessFactor, skTone.a * 0.5 + 0.35, uSkinAmt );\n roughnessFactor = clamp( roughnessFactor + 0.08 * noseW + ( texture2D( uPores, vMapUv * 40.0 ).x - 0.5 ) * 0.25 * skinSSS, 0.3, 1.0 );');
     };
-    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|faceSkin2';
+    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|faceSkin3';
     m.needsUpdate = true;
     log('ok', 'face skin tone loaded');
   }, undefined, () => log('FAIL', 'face skin tone texture'));
