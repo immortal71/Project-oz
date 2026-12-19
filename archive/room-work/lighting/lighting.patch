@@ -1,0 +1,72 @@
+diff --git a/web/src/daylight.js b/web/src/daylight.js
+index 1c266c3..34a1721 100644
+--- a/web/src/daylight.js
++++ b/web/src/daylight.js
+@@ -11,7 +11,7 @@ function oakFloor() {
+   const W = 1024, col = W / 4, pitch = 96, H = pitch * 10;
+   const c = document.createElement('canvas'); c.width = W; c.height = H;
+   const g = c.getContext('2d');
+-  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 45 + rnd() * 7, h: 31 + rnd() * 3, s: 25 + rnd() * 6, seed: 1 + Math.floor(rnd() * 1e6) }));
++  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 42 + rnd() * 7, h: 30 + rnd() * 3, s: 17 + rnd() * 6, seed: 1 + Math.floor(rnd() * 1e6) }));
+   for (let i = 0; i < 4; i++) {
+     const x0 = i * col, rise = i % 2 ? -col : col;
+     g.save(); g.beginPath(); g.rect(x0, 0, col, H); g.clip();
+@@ -76,22 +76,28 @@ export function daylight({ scene, renderer, room, mobile = false }) {
+   scene.environmentIntensity = 0.32;
+ 
+   scene.traverse((o) => { if (o.isLight) o.intensity = 0; }); // the night rig
+-  scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x8a6c4c, 0.95));
+-  const sun = new THREE.DirectionalLight(0xffedd0, 3.0);
+-  sun.position.copy(B(1.7, 5.2, 4.0)); sun.target.position.copy(B(-0.1, 0.1, 0));
++  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x9a7a58, 0.62)); // cool sky above, warm floor bounce below
++  const sun = new THREE.DirectionalLight(0xffe2b8, 3.3);
++  sun.position.copy(B(-0.9, 5.2, 6.3)); sun.target.position.copy(B(-0.1, 0.1, 0)); // ~50 deg: the window patch lands on open floor
+   sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
+-  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 14 });
+-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; sun.shadow.radius = 4;
+-  const fill = new THREE.DirectionalLight(0xfff4e6, 0.85);
++  Object.assign(sun.shadow.camera, { left: -3.2, right: 3.2, top: 3.2, bottom: -3.2, near: 0.5, far: 12 });
++  sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
++  const fill = new THREE.DirectionalLight(0xe6eeff, 0.5); // cool sky fill from the open front
+   fill.position.copy(B(-1.6, -5, 3.6));
+-  const bounce = new THREE.PointLight(0xfff1dc, 2.2, 8, 2);
++  const bounce = new THREE.PointLight(0xffe6c4, 1.6, 8, 2); // sun-struck floor bouncing warm light up
+   bounce.position.copy(B(0.4, -0.3, 2.5));
+-  scene.add(sun, sun.target, fill, bounce);
++  // top-down occluder: its shadow darkens the floor under furniture, a cheap runtime stand-in for baked AO
++  const contact = new THREE.DirectionalLight(0xfff6ea, 0.8);
++  contact.position.copy(B(-0.1, 0.1, 5)); contact.target.position.copy(B(-0.1, 0.1, 0));
++  contact.castShadow = !mobile; contact.shadow.mapSize.setScalar(1024);
++  Object.assign(contact.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 7 });
++  contact.shadow.bias = -0.0005; contact.shadow.normalBias = 0.02; contact.shadow.radius = 8;
++  scene.add(sun, sun.target, fill, bounce, contact, contact.target);
+ 
+   scene.traverse((o) => {
+     if (o.isMesh && o.geometry.type === 'PlaneGeometry' && o.geometry.parameters.width === 7) {
+       o.material.map = morning(); o.material.color.set(0xffffff); o.material.needsUpdate = true;
+-      o.scale.set(0.52, 0.62, 1);
++      o.scale.set(0.52, 0.62, 1); o.castShadow = false; // the backdrop must not block the sun
+     }
+   });
+   scene.traverse((o) => { // matte the laptop screen and its glass surround so daylight does not wash out the code
+@@ -99,11 +105,19 @@ export function daylight({ scene, renderer, room, mobile = false }) {
+     if (!m || !/^M_laptop_(screen|bezel_glass)$/.test(m.name)) return;
+     m.roughnessMap = null; m.metalnessMap = null; m.roughness = 1; m.metalness = 0; m.envMapIntensity = 0; m.needsUpdate = true;
+   });
++  // faint warm shaft from the window pane along the sun's direction (additive, fades with distance)
++  const L = 2.6, shaft = new THREE.BoxGeometry(0.9, 1.0, L, 1, 1, 8).translate(0, 0, L / 2);
++  const sp = shaft.attributes.position, col = new Float32Array(sp.count * 3);
++  for (let i = 0; i < sp.count; i++) { const k = sp.getZ(i) / L, a = Math.pow(1 - k, 1.6) * Math.min(1, k * 8); col.set([1.0 * a, 0.86 * a, 0.62 * a], i * 3); }
++  shaft.setAttribute('color', new THREE.BufferAttribute(col, 3));
++  const beam = new THREE.Mesh(shaft, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.07, toneMapped: false }));
++  beam.position.set(0.3, 1.5, -1.58); beam.lookAt(beam.position.clone().add(sun.target.position.clone().sub(sun.position)));
++  beam.castShadow = beam.receiveShadow = false; beam.renderOrder = 5; scene.add(beam);
+   if (!room) return;
+ 
+   scene.updateMatrixWorld(true);
+   const painted = new Set();
+-  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.48, metalness: 0 });
++  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.42, metalness: 0, envMapIntensity: 0.7 });
+   room.scene.traverse((o) => {
+     if (!o.isMesh) return;
+     const m = o.material, name = `${o.name} ${o.parent?.name || ''}`;

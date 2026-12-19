@@ -1,0 +1,52 @@
+--- a/web/viewer/viewer.js	2026-12-15 12:55:23.789282149 +0000
++++ b/web/viewer/viewer.js	2026-12-15 13:15:56.534953268 +0000
+@@ -25,7 +25,7 @@
+ renderer.setSize(innerWidth, innerHeight);
+ renderer.outputColorSpace = THREE.SRGBColorSpace;
+ renderer.toneMapping = THREE.AgXToneMapping;
+-renderer.toneMappingExposure = 1.15;
++renderer.toneMappingExposure = Number(new URLSearchParams(location.search).get('ex') || 0.8);
+ renderer.shadowMap.enabled = true;
+ renderer.shadowMap.type = isMobile ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+ 
+@@ -165,17 +165,21 @@
+ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.12, 0.7, 0.92);
+ composer.addPass(bloom);
+ const grade = new ShaderPass({
+-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, cool: { value: 0.45 } },
++  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, cool: { value: 0.45 }, con: { value: Number(new URLSearchParams(location.search).get('con') || 1.2) }, sat: { value: Number(new URLSearchParams(location.search).get('sat') || 0.84) }, shoK: { value: new THREE.Vector2(Number(new URLSearchParams(location.search).get('sk') || 0.3), Number(new URLSearchParams(location.search).get('ss') || 1.1)) }, vig: { value: Number(new URLSearchParams(location.search).get('vig') || 0.55) } },
+   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+-  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t; uniform float cool;
++  fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float t; uniform float cool; uniform float con; uniform float sat; uniform float vig; uniform vec2 shoK;
+     void main(){
+       vec3 c = texture2D(tDiffuse, vUv).rgb;
+       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+       c = mix(c, c * vec3(0.86, 0.94, 1.18), (1.0 - smoothstep(0.0, 0.35, l)) * cool);  // cool the shadows
+       c *= mix(vec3(1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 1.0, l));             // warm the highlights
+-      c = mix(vec3(l), c, 1.08);                                                         // a little more colour
++      l = dot(c, vec3(0.2126, 0.7152, 0.0722));
++      c = mix(vec3(l), c, sat * (1.0 - 0.25 * smoothstep(0.5, 2.0, l)));                  // saturation, rolled off in the highlights (no neon sun patch)
++      c = 0.45 * pow(max(c, 1e-4) / 0.45, vec3(con));                                    // filmic contrast about 0.45 (linear, pre tone-map): deeper shadows like the Cycles render
++      l = dot(c, vec3(0.2126, 0.7152, 0.0722));
++      c *= 1.0 / (1.0 + max(l - shoK.x, 0.0) * shoK.y);                                   // highlight shoulder: lit walls roll off instead of clipping to paper-white
+       vec2 q = vUv - 0.5;
+-      c *= 1.0 - dot(q, q) * 0.62;                                                       // vignette
++      c *= 1.0 - dot(q, q) * vig;                                                       // vignette
+       float g = fract(sin(dot(vUv * (1.0 + t), vec2(12.9898, 78.233))) * 43758.5453);
+       gl_FragColor = vec4(c + (g - 0.5) * 0.005, 1.0);                                   // grain
+     }`,
+@@ -195,12 +199,12 @@
+       eligible: (m) => !/^obj_bookshelf_books/.test(m.name),
+       // the bed has its own dense-proxy atlas ('bed'); nothing else may use it
+       atlasRule: (m) => (underBed(m) ? (n) => n === 'bed' : (n) => n !== 'bed'),
+-      intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });
++      intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.1,1,0.95').split(',').map(Number) });
+     scene.traverse((o) => { // small ambient lift for the realtime-lit books: a little of their own albedo as emission
+       if (!o.isMesh || !/^obj_bookshelf_books/.test(o.name)) return;
+       for (const m of [].concat(o.material)) if (m.map && !m.userData.lifted) { m.userData.lifted = true; m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = Number(qs.get('bk') || 0.22); m.needsUpdate = true; }
+     });
+-    grade.uniforms.cool.value = 0.12;   // the old grade cooled shadows to fake bounce light; the bake has real bounce
++    grade.uniforms.cool.value = Number(qs.get('cool') || 0.3);   // the old grade cooled shadows to fake bounce light; the bake has real bounce
+     gtao.blendIntensity = Number(qs.get('ao') || 0.5);   // the bake already contains occlusion; keep only a touch of screen-space contact
+     console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
+   } catch (e) { console.warn('bake failed', e); }

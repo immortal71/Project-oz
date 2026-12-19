@@ -1,0 +1,180 @@
+diff -ruN -x node_modules -x dist-viewer a/web/src/bake.js b/web/src/bake.js
+--- a/web/src/bake.js	2026-12-15 12:55:23.788237187 +0000
++++ b/web/src/bake.js	2026-12-15 13:15:44.545849511 +0000
+@@ -86,21 +86,27 @@
+ }
+ 
+ const PATCH_KEY = 'baked-lm-v1';
+-function patchMaterial(m, { diffuseIBL = 0, tint = [1, 1, 1] }) {
++function patchMaterial(m, { diffuseIBL = 0, tint = [1, 1, 1], sunGain = 0 }) {
+   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+   m.onBeforeCompile = (sh, r) => {
+     prev?.call(m, sh, r);
+     sh.fragmentShader = sh.fragmentShader
+       .replace('#include <lights_fragment_maps>', `
+         irradiance = vec3(0.0);                       // baked light replaces ambient + hemisphere
+-        #include <lights_fragment_maps>
++        ${sunGain > 0 ? THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += lightMapIrradiance;', `
++        { // the lightmap's sun patch: a 2048 atlas, denoised and 8-bit, holds the patch flatter than Cycles' render; give the brightest texels a warm gain
++          float lmL = dot(lightMapTexel.rgb, vec3(0.2126, 0.7152, 0.0722));
++          float sg = smoothstep(0.36, 0.72, lmL);
++          lightMapIrradiance *= (1.0 + ${sunGain.toFixed(3)} * sg) * mix(vec3(1.0), vec3(1.0, 0.96, 0.86), sg);
++        }
++        irradiance += lightMapIrradiance;`) : '#include <lights_fragment_maps>'}
+         irradiance *= vec3(${tint.map((x) => x.toFixed(3)).join(',')});     // white balance of the baked light
+         iblIrradiance *= ${diffuseIBL.toFixed(3)};    // ... and the diffuse part of the environment`)
+       .replace('#include <aomap_fragment>', `
+         reflectedLight.directDiffuse = vec3(0.0);     // realtime diffuse is baked; direct specular stays for glints
+         #include <aomap_fragment>`);
+   };
+-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|${PATCH_KEY}${diffuseIBL}${tint}`;
++  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|${PATCH_KEY}${diffuseIBL}${tint}${sunGain}`;
+   m.needsUpdate = true;
+ }
+ 
+@@ -111,7 +117,7 @@
+  * @param {(mesh)=>boolean} [o.eligible] extra filter
+  * @returns stats
+  */
+-export async function applyBake({ scene, base = './bake/', intensity = 1, eligible = () => true, atlasRule = () => () => true, diffuseIBL = 0, tint = [1, 1, 1] }) {
++export async function applyBake({ scene, base = './bake/', intensity = 1, eligible = () => true, atlasRule = () => () => true, diffuseIBL = 0, tint = [1, 1, 1], sunGain = 0, insetFor = () => 0 }) {
+   const t0 = performance.now();
+   const proxy = await loadProxy(base);
+   const { meta, n, P, U, N, atlas, thin, grid, key } = proxy;
+@@ -193,6 +199,21 @@
+     const g = idx ? src.toNonIndexed() : src.clone();
+     const uvAttr = new Float32Array(triCount * 6);
+     for (let t = 0; t < triCount; t++) uvAttr.set(uv1.subarray(t * 6, t * 6 + 6), t * 6);
++    // Island borders: bilinear filtering at a triangle's edge reads the neighbouring island's (denoised, dilated) texels, which drew the thin
++    // light lines along the wall seams above the window. Pull every triangle's UVs in by `insetFor(mesh)` texels (exact edge offset via the incircle).
++    const insetPx = insetFor(mesh);
++    if (insetPx > 0) {
++      const d = insetPx / meta.atlases[ai].res;
++      for (let t = 0; t < triCount; t++) {
++        const o = t * 6, ax = uvAttr[o], ay = uvAttr[o + 1], bx = uvAttr[o + 2], by = uvAttr[o + 3], cx = uvAttr[o + 4], cy = uvAttr[o + 5];
++        const la = Math.hypot(bx - cx, by - cy), lb = Math.hypot(ax - cx, ay - cy), lc = Math.hypot(ax - bx, ay - by), per = la + lb + lc;
++        const area = Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2;
++        if (per < 1e-9 || area < 1e-12) continue;
++        const r = 2 * area / per, ix = (la * ax + lb * bx + lc * cx) / per, iy = (la * ay + lb * by + lc * cy) / per;
++        const k = 1 - Math.min(d, r * 0.4) / r;
++        for (let q = 0; q < 3; q++) { uvAttr[o + q * 2] = ix + (uvAttr[o + q * 2] - ix) * k; uvAttr[o + q * 2 + 1] = iy + (uvAttr[o + q * 2 + 1] - iy) * k; }
++      }
++    }
+     g.setAttribute('uv1', new THREE.BufferAttribute(uvAttr, 2));
+     mesh.geometry = g;
+     const swap = (m) => {
+@@ -201,7 +222,7 @@
+       if (!c) {
+         c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; c.userData = { ...m.userData, baked: true, lmScale: meta.atlases[ai].scale };
+         c.lightMap = maps[ai]; c.lightMapIntensity = Math.PI * meta.atlases[ai].scale * intensity;
+-        patchMaterial(c, { diffuseIBL, tint });
++        patchMaterial(c, { diffuseIBL, tint, sunGain });
+         matCache.set(ck, c);
+       }
+       return c;
+diff -ruN -x node_modules -x dist-viewer a/web/src/daylight.js b/web/src/daylight.js
+--- a/web/src/daylight.js	2026-12-15 12:55:23.788881616 +0000
++++ b/web/src/daylight.js	2026-12-15 13:15:44.550960175 +0000
+@@ -118,7 +118,7 @@
+     }
+     g.putImageData(im, 0, 0); }
+   const hazeTex = new THREE.CanvasTexture(hz); hazeTex.colorSpace = THREE.SRGBColorSpace;
+-  const haze = new THREE.Group(), hmat = new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.16, toneMapped: false });
++  const haze = new THREE.Group(), hmat = new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.035, toneMapped: false });
+   const HL = 2.6, hgeo = new THREE.PlaneGeometry(1.0, HL).translate(0, HL / 2, 0).rotateX(Math.PI / 2); // long axis along +Z
+   for (const r of [0, Math.PI / 2]) { const pl = new THREE.Mesh(hgeo, hmat); pl.rotation.z = r; pl.castShadow = pl.receiveShadow = false; haze.add(pl); }
+   haze.position.set(0.3, 1.5, -1.58); haze.lookAt(haze.position.clone().add(sun.target.position.clone().sub(sun.position)));
+--- a/web/viewer/viewer.js	2026-12-15 12:55:23.789282149 +0000
++++ b/web/viewer/viewer.js	2026-12-15 13:23:06.728680940 +0000
+@@ -195,16 +195,89 @@
+       eligible: (m) => !/^obj_bookshelf_books/.test(m.name),
+       // the bed has its own dense-proxy atlas ('bed'); nothing else may use it
+       atlasRule: (m) => (underBed(m) ? (n) => n === 'bed' : (n) => n !== 'bed'),
+-      intensity: Number(qs.get('bi') || 1.2), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });
++      intensity: Number(qs.get('bi') || 1.2), sunGain: Number(qs.get('sg') || 1.0),
++      insetFor: (m) => (m.parent?.name === 'obj_room_walls' ? Number(qs.get('inset') || 1.2) : 0), diffuseIBL: Number(qs.get('ibl') || 0), tint: (qs.get('tint') || '1.2,1,0.84').split(',').map(Number) });
+     scene.traverse((o) => { // small ambient lift for the realtime-lit books: a little of their own albedo as emission
+       if (!o.isMesh || !/^obj_bookshelf_books/.test(o.name)) return;
+       for (const m of [].concat(o.material)) if (m.map && !m.userData.lifted) { m.userData.lifted = true; m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = Number(qs.get('bk') || 0.22); m.needsUpdate = true; }
+     });
+     grade.uniforms.cool.value = 0.12;   // the old grade cooled shadows to fake bounce light; the bake has real bounce
+-    gtao.blendIntensity = Number(qs.get('ao') || 0.5);   // the bake already contains occlusion; keep only a touch of screen-space contact
++    gtao.blendIntensity = Number(qs.get('ao') || 0.7);   // the bake already contains occlusion; keep only a touch of screen-space contact
++    // floor: a touch more of the baked light so the oak reads honey-bright like the render, not brown
++    scene.traverse((o) => { if (o.isMesh && o.name === 'obj_room_floor') for (const m of [].concat(o.material)) m.lightMapIntensity *= Number(qs.get('fl') || 1.18); });
++    contactBlobs();
++    // The thin light lines above the window are cracks between the back wall's quads (the lintel quad meets the full-height quads at x=-0.2 / 0.8 with
++    // a T-junction) through which the cream outer face of the wall shows. Widen the lintel quad by 2 cm each side (same lightmap UVs as its edge) so it overlaps the seam.
++    // The same quads also carry stray one-sided faces inside the wall at those x (above the lintel, under the sill); those are dropped.
++    scene.updateMatrixWorld(true);
++    scene.traverse((o) => {
++      if (!o.isMesh || o.parent?.name !== 'obj_room_walls' || !/^w_back/.test(o.name)) return;
++      const g = o.geometry, pos = g.attributes.position, keep = [], a = new THREE.Vector3(), w = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
++      const corners = {}, lintelN = new THREE.Vector3(); let dropped = 0;
++      for (let t = 0; t < pos.count / 3; t++) {
++        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
++        for (let k = 0; k < 3; k++) { w[k].fromBufferAttribute(pos, t * 3 + k).applyMatrix4(o.matrixWorld); x0 = Math.min(x0, w[k].x); x1 = Math.max(x1, w[k].x); y0 = Math.min(y0, w[k].y); y1 = Math.max(y1, w[k].y); }
++        const sideFace = x1 - x0 < 1e-3 && (Math.abs(x0 + 0.2) < 0.01 || Math.abs(x0 - 0.8) < 0.01);
++        if (sideFace && (y0 >= 2.09 || y1 <= 0.91)) { dropped++; continue; }
++        keep.push(t);
++        if (y0 > 2.09 && y1 < 2.71 && x0 < -0.19 && x1 > 0.79 && Math.abs(w[0].z + 1.6) < 0.01 && Math.abs(w[1].z + 1.6) < 0.01 && Math.abs(w[2].z + 1.6) < 0.01) {
++          lintelN.subVectors(w[1], w[0]).cross(a.subVectors(w[2], w[0]));
++          for (let k = 0; k < 3; k++) corners[(Math.abs(w[k].x + 0.2) < 0.01 ? 'L' : 'R') + (w[k].y < 2.4 ? 'b' : 't')] = t * 3 + k;
++        }
++      }
++      const ok = ['Lb', 'Lt', 'Rb', 'Rt'].every((c) => corners[c] !== undefined);
++      const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), o0 = new THREE.Vector3().applyMatrix4(inv);
++      const extra = []; // [srcVertexIndex, localDx] x3 per triangle
++      if (ok) for (const [side, sgn] of [['L', -1], ['R', 1]]) {
++        const A = corners[side + 'b'], Bt = corners[side + 't'];
++        const wa = new THREE.Vector3().fromBufferAttribute(pos, A).applyMatrix4(o.matrixWorld), wb = new THREE.Vector3().fromBufferAttribute(pos, Bt).applyMatrix4(o.matrixWorld);
++        const dx = new THREE.Vector3(sgn * 0.02, 0, 0).applyMatrix4(inv).sub(o0);
++        const tris = [[[A, 0], [Bt, 0], [Bt, 1]], [[A, 0], [Bt, 1], [A, 1]]];
++        for (const tri of tris) {
++          const pw = tri.map(([v, off]) => (v === A ? wa : wb).clone().add(new THREE.Vector3(off * sgn * 0.02, 0, 0)));
++          const n = new THREE.Vector3().subVectors(pw[1], pw[0]).cross(a.subVectors(pw[2], pw[0]));
++          const order = n.dot(lintelN) >= 0 ? tri : [tri[0], tri[2], tri[1]];
++          for (const [v, off] of order) extra.push([v, off ? dx : null]);
++        }
++      }
++      if (!dropped && !extra.length) return;
++      const nTri = keep.length + extra.length / 3, ng = new THREE.BufferGeometry();
++      for (const [name, at] of Object.entries(g.attributes)) {
++        const is = at.itemSize, arr = new at.array.constructor(nTri * 3 * is);
++        keep.forEach((t, n) => { for (let k = 0; k < 3 * is; k++) arr[n * 3 * is + k] = at.array[t * 3 * is + k]; });
++        extra.forEach(([v, d], n) => { const dst = (keep.length * 3 + n) * is; for (let k = 0; k < is; k++) arr[dst + k] = at.array[v * is + k]; if (d && name === 'position') { arr[dst] += d.x; arr[dst + 1] += d.y; arr[dst + 2] += d.z; } });
++        ng.setAttribute(name, new THREE.BufferAttribute(arr, is, at.normalized));
++      }
++      o.geometry = ng; console.warn('w_back seam fix', o.name, 'dropped', dropped, 'strips', extra.length / 3);
++    });
+     console.warn('bake', JSON.stringify({ ...bakeStats, materials: bakeStats.materials.length, skipped: bakeStats.skipped.slice(0, 40) }));
+   } catch (e) { console.warn('bake failed', e); }
+ }
++// Unbaked props (telescope, bike) cast no shadow into the baked floor, so they float. Soft contact blobs under every low vertex cluster.
++function contactBlobs() {
++  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
++  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(25,16,8,.85)'); gr.addColorStop(0.4, 'rgba(25,16,8,.5)'); gr.addColorStop(1, 'rgba(30,20,10,0)');
++  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
++  const tex = new THREE.CanvasTexture(c), mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
++  const cells = new Map(), v = new THREE.Vector3();
++  scene.updateMatrixWorld(true);
++  scene.traverse((o) => {
++    if (!o.isMesh || o.isSkinnedMesh || o.userData.bakedAtlas || !o.visible || o.material?.transparent) return;
++    const pos = o.geometry.attributes.position;
++    for (let i = 0; i < pos.count; i++) {
++      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
++      if (v.y > 0.07 || v.y < -0.05 || v.x < -1.75 || v.x > 2.45 || v.z < -1.55 || v.z > 1.55) continue;
++      const k = Math.round(v.x / 0.3) + ',' + Math.round(v.z / 0.3); let e = cells.get(k); if (!e) cells.set(k, e = { x: 0, z: 0, n: 0 });
++      e.x += v.x; e.z += v.z; e.n++;
++    }
++  });
++  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
++  for (const e of cells.values()) {
++    if (e.n < 3) continue;
++    const m = new THREE.Mesh(geo, mat); m.scale.setScalar(0.5); m.position.set(e.x / e.n, 0.006, e.z / e.n); m.renderOrder = 2; m.castShadow = m.receiveShadow = false; scene.add(m);
++  }
++  return cells.size;
++}
+ const clock = new THREE.Clock();
+ renderer.setAnimationLoop(() => {
+   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;

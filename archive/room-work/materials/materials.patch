@@ -1,0 +1,107 @@
+--- a/web/src/daylight.js	2026-12-15 12:55:23.788881616 +0000
++++ b/web/src/daylight.js	2026-12-15 13:09:18.889983245 +0000
+@@ -6,35 +6,19 @@
+ 
+ function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+ 
+-// seamless chevron: 4 columns of 0.3 m, 10 planks tall
+-function oakFloor() {
+-  const W = 1024, col = W / 4, pitch = 96, H = pitch * 10;
+-  const c = document.createElement('canvas'); c.width = W; c.height = H;
+-  const g = c.getContext('2d');
+-  const rnd = seeded(5), tone = Array.from({ length: 40 }, () => ({ l: 33 + rnd() * 13, h: 30 + rnd() * 6, s: 34 + rnd() * 10, seed: 1 + Math.floor(rnd() * 1e6) })) // honey oak, plank-to-plank value variation like the render;
+-  for (let i = 0; i < 4; i++) {
+-    const x0 = i * col, rise = i % 2 ? -col : col;
+-    g.save(); g.beginPath(); g.rect(x0, 0, col, H); g.clip();
+-    for (let k = -5; k < 15; k++) {
+-      const t = tone[i * 10 + ((k % 10) + 10) % 10], y = k * pitch;
+-      const path = () => { g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + col, y + rise); g.lineTo(x0 + col, y + rise + pitch); g.lineTo(x0, y + pitch); g.closePath(); };
+-      path(); g.fillStyle = `hsl(${t.h} ${t.s}% ${t.l}%)`; g.fill();
+-      g.save(); path(); g.clip();
+-      const r = seeded(t.seed);
+-      for (let n = 0; n < 16; n++) { // grain runs along the plank
+-        const off = r() * pitch;
+-        g.strokeStyle = `hsla(${t.h - 3}, 32%, ${r() < 0.6 ? 44 : 72}%, ${0.04 + r() * 0.07})`; g.lineWidth = 0.6 + r() * 2.2;
+-        g.beginPath(); g.moveTo(x0, y + off); g.quadraticCurveTo(x0 + col / 2, y + off + rise / 2 + (r() - 0.5) * 14, x0 + col, y + off + rise); g.stroke();
+-      }
+-      g.restore();
+-      path(); g.strokeStyle = 'rgba(70,46,26,.22)'; g.lineWidth = 1.1; g.stroke();
+-    }
+-    g.restore();
+-    g.fillStyle = 'rgba(70,46,26,.22)'; g.fillRect(x0, 0, 1.1, H);
+-  }
+-  const t = new THREE.CanvasTexture(c);
+-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+-  return t;
++// rug albedo: oatmeal wool with a woven border, drawn at the rug's real aspect ratio (1 px = 2 mm)
++function rugAlbedo(w, d) {
++  const S = 220, W = Math.round(w * S), H = Math.round(d * S), c = document.createElement('canvas'); c.width = W; c.height = H;
++  const g = c.getContext('2d'), base = '#756c5c', band = '#5f574a', line = '#8f8571';
++  g.fillStyle = base; g.fillRect(0, 0, W, H);
++  const inset = (a, lw, col) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(a, a, W - 2 * a, H - 2 * a); };
++  inset(10, 14, band); inset(26, 3, line); inset(34, 1.5, line);
++  const t = new Image(); const cv = new THREE.CanvasTexture(c); cv.colorSpace = THREE.SRGBColorSpace; cv.anisotropy = 8;
++  t.onload = () => { // modulate with the pile noise
++    g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(t, 'repeat'); g.globalAlpha = 0.45; g.fillRect(0, 0, W, H); cv.needsUpdate = true;
++  };
++  t.src = `${import.meta.env.BASE_URL}tex/rug_pile.jpg`;
++  return cv;
+ }
+ 
+ // clear morning over the valley, snow peaks behind
+@@ -127,7 +111,19 @@
+ 
+   scene.updateMatrixWorld(true);
+   const painted = new Set();
+-  const oak = new THREE.MeshStandardMaterial({ map: oakFloor(), roughness: 0.78, metalness: 0, envMapIntensity: 0.25 });
++  const TEX = `${import.meta.env.BASE_URL}tex/`, tl = new THREE.TextureLoader();
++  const load = (f, srgb, rep = [1, 1]) => { const t = tl.load(TEX + f); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; return t; };
++  // procedural oak (tools: materials/gen_textures.py): albedo + normal + roughness share one chevron layout, 0.1 m boards
++  const oak = new THREE.MeshStandardMaterial({ map: load('oak_albedo.jpg', true), normalMap: load('oak_normal.webp', false), roughnessMap: load('oak_rough.webp', false), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, metalness: 0, envMapIntensity: 0.3 });
++  const planar = (o, fx, fz) => { // world-space planar UVs for flat surfaces (walls by dominant normal axis)
++    const g = o.geometry.clone(), pos = g.attributes.position, nor = g.attributes.normal, uv = new Float32Array(pos.count * 2), v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
++    for (let i = 0; i < pos.count; i++) {
++      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); n.fromBufferAttribute(nor, i).applyMatrix3(nm);
++      const ax = Math.abs(n.x), az = Math.abs(n.z);
++      if (ax > az && ax > 0.5) uv.set([v.z * fz, v.y * fx], i * 2); else if (az > 0.5) uv.set([v.x * fz, v.y * fx], i * 2); else uv.set([v.x * fz, v.z * fx], i * 2);
++    }
++    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.geometry = g;
++  };
+   room.scene.traverse((o) => {
+     if (!o.isMesh) return;
+     const m = o.material, name = `${o.name} ${o.parent?.name || ''}`;
+@@ -136,11 +132,17 @@
+       for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); uv.set([v.x / 2.1, v.z / 1.97], i * 2); }
+       o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+       o.material = oak; o.receiveShadow = true;
+-    } else if (/obj_room_rug/.test(name)) {
+-      m.map = null; m.normalMap = null; m.bumpMap = null; m.roughnessMap = null; m.color.setRGB(0.80, 0.74, 0.62, THREE.SRGBColorSpace); m.roughness = 1; m.envMapIntensity = 0.2; m.needsUpdate = true; // flat wool: the normal map drew stripes
++    } else if (/obj_room_rug/.test(name)) { // low wool pile in a mid oatmeal (~0.6 of the old flat cream); border band drawn to the rug's own size
++      o.geometry = o.geometry.clone(); o.geometry.computeBoundingBox();
++      const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), rw = bb.max.x - bb.min.x, rd = bb.max.z - bb.min.z, pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2), v = new THREE.Vector3();
++      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); uv.set([(v.x - bb.min.x) / rw, (v.z - bb.min.z) / rd], i * 2); }
++      o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
++      const rugMat = new THREE.MeshStandardMaterial({ map: rugAlbedo(rw, rd), color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.1, normalMap: load('rug_normal.webp', false, [rw * 14, rd * 14]), normalScale: new THREE.Vector2(0.8, 0.8) });
++      rugMat.name = m.name; o.material = rugMat; o.receiveShadow = true;
+     } else if (/wall_plaster/.test(m.name) && !painted.has(m)) {
+       painted.add(m);
+-      m.map = null; m.color.setRGB(0.95, 0.92, 0.86, THREE.SRGBColorSpace); m.envMapIntensity = 0.5;
++      m.map = load('plaster_mottle.jpg', true, [0.5, 0.5]); m.normalMap = null; m.roughnessMap = null; m.roughness = 0.92; m.color.setRGB(0.95, 0.92, 0.86, THREE.SRGBColorSpace); m.envMapIntensity = 0.5; // fine plaster mottling + trowel marks, one 2 m tile per world coordinate
++      room.scene.traverse((q) => { if (q.isMesh && q.material === m) planar(q, 0.5, 0.5); });
+       const before = m.onBeforeCompile;
+       m.onBeforeCompile = (sh, r) => { // the back wall (behind desk and window) is painted sage
+         before.call(m, sh, r);
+@@ -161,9 +163,9 @@
+   scene.traverse((o) => {
+     if (!o.isMesh || Array.isArray(o.material) || tinted.has(o.material)) return;
+     const m = o.material, set = (r, g, b, rough) => { tinted.add(m); m.color.setRGB(r, g, b, THREE.LinearSRGBColorSpace); if (rough != null) m.roughness = rough; m.needsUpdate = true; };
+-    if (m.name === 'Scene_-_Root') set(2.5, 2.1, 1.75, 0.8);        // wardrobe: near-black to mid walnut
+-    else if (m.name === 'Material' && m.map) { m.map = null; set(0.2, 0.27, 0.21, 0.9); } // bed upholstery: the sage accent
+-    else if (m.name === 'M_bookshelf_wood') set(1.9, 1.6, 1.3);   // bookcase to the same wood family
+-    else if (m.name === 'M_room_wood' || m.name === 'M_room_wood_dark') set(1.6, 1.4, 1.2);
++    if (m.name === 'Scene_-_Root') set(1.65, 1.38, 1.25, 0.72);        // wardrobe: near-black to mid walnut, less orange-red, satin
++    else if (m.name === 'Material' && m.map) { m.map = load('linen_albedo.jpg', true, [10, 10]); m.normalMap = load('linen_normal.webp', false, [10, 10]); m.normalScale = new THREE.Vector2(0.5, 0.5); set(0.2, 0.27, 0.21, 0.94); } // bed upholstery: sage linen, woven
++    else if (m.name === 'M_bookshelf_wood') set(1.85, 1.55, 1.3, 0.68);   // bookcase to the same wood family
++    else if (m.name === 'M_room_wood' || m.name === 'M_room_wood_dark') set(1.6, 1.4, 1.2, 0.7);
+   });
+ }
