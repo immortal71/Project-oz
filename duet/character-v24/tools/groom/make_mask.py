@@ -23,7 +23,7 @@ G = np.clip(1 - dout / f('grow', 0.006), 0, 1) * (1 - 0.0 * inside); G[inside] =
 frontw = np.clip(1 - np.abs(gu - 0.5) / 0.24, 0, 1) ** 0.5 * (gv < 0.36) * (gv > 0.12)
 # front band: the painted texture has a dark soft shading for ~1 cm below its hairline. Store the low-frequency gain
 # that brings it to the value of the forehead skin just below it (texture detail kept, only the shading removed)
-im = np.asarray(Image.open('./data/head_c_small.png').convert('RGB').resize((S, S), Image.LANCZOS)).astype(np.float64) / 255
+im = np.asarray(Image.open('./data').convert('RGB').resize((S, S), Image.LANCZOS)).astype(np.float64) / 255
 lin = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4); lum = lin @ [0.3, 0.59, 0.11]
 wsk = (~inside) & (dout > f('r0', 0.016)) & (dout < f('r1', 0.024)) & (frontw > 0)
 num_ = ndimage.gaussian_filter(lum * wsk, 24); den = ndimage.gaussian_filter(wsk.astype(float), 24)

@@ -75,19 +75,19 @@ if (params.get('hd2') !== '0') {
         const m = mesh.material;
         const U = { hdSh: { value: num('hds', 0.8) }, hdShR: { value: num('hdsr', 0.7) }, hdNs: { value: num('hdn', 1.0) }, hdEm: { value: num('hde', 0.85) },
           hdRough: { value: num('hdr', 0.92) }, hdCapT: { value: num('hdct', 0.5) }, hdCapL: { value: num('hdcl', 0.25) },
-          hdBf: { value: num('hdbf', 1.0) }, hdBfE: { value: num('hdbfe', 1.5) }, hdDbg: { value: 0 }, hdFace: { value: num('hdf', 1.0) }, hdBfS: { value: num('hdbs', 1.0) }, hdBfD: { value: num('hdbd', 0.55) } };
+          hdBf: { value: num('hdbf', 1.0) }, hdBfE: { value: num('hdbfe', 1.5) }, hdDbg: { value: 0 }, hdFace: { value: num('hdf', 1.0) }, hdBfS: { value: num('hdbs', 1.0) }, hdBfD: { value: num('hdbd', 0.55) }, hdCull: { value: num('hdcu', 0.14) } };
         window.__hoodPolish = { U, set(o) { for (const k in o) if (U[k]) U[k].value = o[k]; } };
         const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
         m.onBeforeCompile = function (sh, r) {
           if (prev && prev !== TH.Material.prototype.onBeforeCompile) prev.call(this, sh, r);
           sh.vertexShader = 'attribute float lowW;\nvarying float vLowW;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLowW = lowW;');
           Object.assign(sh.uniforms, U);
-          sh.fragmentShader = 'varying float vLowW;\nuniform float hdSh, hdShR, hdNs, hdEm, hdRough, hdCapT, hdCapL, hdBf, hdBfE, hdDbg, hdFace, hdBfS, hdBfD;\nfloat hdBfK = 1.0, hdBfO = 0.0;\n' + sh.fragmentShader
+          sh.fragmentShader = 'varying float vLowW;\nuniform float hdSh, hdShR, hdNs, hdEm, hdRough, hdCapT, hdCapL, hdBf, hdBfE, hdDbg, hdFace, hdBfS, hdBfD, hdCull;\nfloat hdBfK = 1.0, hdBfO = 0.0;\n' + sh.fragmentShader
             .replace('#include <normal_fragment_maps>', TH.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',
               'mapN.xy *= normalScale * mix( 1.0, hdNs, vLowW );\n' +
               '\t{ float hdL = length( mapN.xy ); mapN.xy *= min( 1.0, mix( hdCapT, hdCapL, vLowW ) / max( hdL, 1e-4 ) ); }\n' +
               '\tif ( ! gl_FrontFacing ) mapN.xy *= 1.0 - 0.6 * hdBf * vLowW;'))
-            .replace('#include <map_fragment>', '#include <map_fragment>\n if ( ! gl_FrontFacing ) { hdBfO = smoothstep( 0.12, 0.4, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ); hdBfK = mix( hdBfD, 1.0, hdBfO ); }\n diffuseColor.rgb *= hdBfK;')
+            .replace('#include <map_fragment>', '#include <map_fragment>\n if ( ! gl_FrontFacing && vLowW > 0.05 && abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) < hdCull ) discard;\n if ( ! gl_FrontFacing ) { hdBfO = smoothstep( 0.12, 0.4, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ); hdBfK = mix( hdBfD, 1.0, hdBfO ); }\n diffuseColor.rgb *= hdBfK;')
             .replace('#include <lights_fragment_begin>', '{ vec3 hdV = normalize( vViewPosition ); float hdDn = dot( normal, hdV );\n' +
               ' normal = normalize( normal + max( 0.0, 0.25 - hdDn ) * hdV * hdFace * vLowW * ( gl_FrontFacing ? 1.0 : 0.0 ) ); }\n#include <lights_fragment_begin>')
             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( roughnessFactor, max( roughnessFactor, hdRough ), vLowW );')
@@ -95,8 +95,42 @@ if (params.get('hd2') !== '0') {
             .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= mix( 1.0, hdEm * mix( 1.0, hdBfE, hdBf * hdBfO ), vLowW ) * hdBfK;\n if ( hdDbg > 0.5 && ! gl_FrontFacing ) totalEmissiveRadiance = vec3( 1.0, 0.0, 1.0 );\n if ( hdDbg > 1.5 && gl_FrontFacing ) totalEmissiveRadiance = vec3( 0.0, 0.6, 0.0 );');
           if (!/hdCapT/.test(sh.fragmentShader) || !/max\( roughnessFactor, hdRough/.test(sh.fragmentShader) || !/hdBfE/.test(sh.fragmentShader)) log('FAIL', 'hoodie drape shader hooks');
         };
-        m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '_hd6'; };
+        m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '_hd7'; };
         m.needsUpdate = true;
+      });
+      // Round 7: between the right sleeve and the body panel the dark chair backrest showed through a gap as a hard
+      // dark wedge (default view). The hoodie's own inner back layer would lie on the backrest there, so a small piece
+      // of the same fleece is laid on the backrest under the gap: the backrest's own triangles near the gap, lifted 8 mm
+      // off it, in a shaded grey fleece, parented to the hoodie. It only shows through the gap. ?hdp=0 turns it off.
+      if (num('hdp', 1)) fix('hoodie gap fill', () => {
+        let chair = null; R.scene.traverse(o => { if (!chair && o.isMesh && o.name === 'obj_task_chair_1') chair = o; });
+        if (!chair) throw new Error('chair backrest missing');
+        R.scene.updateMatrixWorld(true);
+        const C = new TH.Vector3(num('hdpx', -0.795), num('hdpy', 0.635), num('hdpz', -0.531)), rad = num('hdpr', 0.075);
+        const cam = new TH.Vector3(0.75, 1.62, 0.75);   // the default view looks at the backrest's rear face
+        const cg = chair.geometry, cp = cg.attributes.position, ci = cg.index, cw = chair.matrixWorld;
+        const nt = ci ? ci.count / 3 : cp.count / 3, A = new TH.Vector3(), B = new TH.Vector3(), Cc = new TH.Vector3(), n = new TH.Vector3(), c = new TH.Vector3();
+        const toL = new TH.Matrix4().copy(h.matrixWorld).invert(), pos = [], col = [];
+        const base = new TH.Color(num('hdpc', 0x5f6064));
+        for (let t = 0; t < nt; t++) {
+          const ia = ci ? ci.getX(3 * t) : 3 * t, ib = ci ? ci.getX(3 * t + 1) : 3 * t + 1, ic = ci ? ci.getX(3 * t + 2) : 3 * t + 2;
+          A.fromBufferAttribute(cp, ia).applyMatrix4(cw); B.fromBufferAttribute(cp, ib).applyMatrix4(cw); Cc.fromBufferAttribute(cp, ic).applyMatrix4(cw);
+          c.copy(A).add(B).add(Cc).multiplyScalar(1 / 3); if (c.distanceTo(C) > rad) continue;
+          n.subVectors(B, A).cross(new TH.Vector3().subVectors(Cc, A)).normalize();
+          const toCam = new TH.Vector3().subVectors(cam, c).normalize(); if (n.dot(toCam) < 0) n.negate();
+          if (n.dot(toCam) < 0.15) continue;
+          for (const P of [A, B, Cc]) {
+            const q = P.clone().addScaledVector(n, 0.008), k = 1.0 - 0.2 * Math.max(0, 1 - P.distanceTo(C) / rad);   // a little deeper in the middle of the fold
+            q.applyMatrix4(toL); pos.push(q.x, q.y, q.z); col.push(base.r * k, base.g * k, base.b * k);
+          }
+        }
+        if (!pos.length) throw new Error('no backrest triangles near the gap');
+        const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new TH.Float32BufferAttribute(col, 3));
+        g.computeVertexNormals();
+        const pm = new TH.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: TH.DoubleSide });
+        const patch = new TH.Mesh(g, pm); patch.name = 'hoodie_gap_fill'; patch.castShadow = false; patch.receiveShadow = true;
+        h.add(patch); window.__hoodPolish.patch = patch;
+        log('hoodie gap fill tris', pos.length / 9);
       });
     } catch (e) { log('FAIL', 'hoodie drape', e && e.message); }
   }

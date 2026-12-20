@@ -32,9 +32,9 @@ const headOf = () => { const a = R.objs.avatar; if (!a) throw new Error('avatar 
 // ?hc=0 cards off, ?hs=0 scalp change off. The scalp patch works in either order with polish_face.js: each hook
 // has a fallback anchor and anything that cannot be placed is reported as FAIL.
 const TH = window.__v && window.__v.THREE;
-const ROOT = [0.174, 0.142, 0.1125];   // sRGB root brown, matches the darker card colours
+const ROOT = [0.182, 0.136, 0.109];   // sRGB root brown (warm, hue ~21 deg)
 const SCALP = {};
-const TIPL = [0.2673, 0.2284, 0.1899].map(c => Math.pow(c, 2.2) * 0.9);   // tip colour (linear), for the outline lift
+const TIPL = [0.2673 * 1.06, 0.2284, 0.1899 * 0.9].map(c => Math.pow(c, 2.2) * 0.9);   // warm, never grey   // tip colour (linear), for the outline lift
 // put code next to the first anchor found in a shader; report if none is there
 function hook(src, anchors, code, name) {
   for (const [a, where] of anchors) {
@@ -53,14 +53,14 @@ fix('hair scalp', () => {
   const mask = new TH.DataTexture(u8, 128, 128, TH.RGBAFormat, TH.UnsignedByteType);
   mask.magFilter = mask.minFilter = TH.LinearFilter; mask.generateMipmaps = false; mask.flipY = false; mask.needsUpdate = true;
   const rc = new TH.Color().setRGB(...ROOT, TH.SRGBColorSpace);
-  const U = { uHairMask: { value: mask }, uHairRoot: { value: new TH.Vector3(rc.r, rc.g, rc.b).multiplyScalar(num('hsb', 1.0)) },
-    uHairTop: { value: num('hstop', 0.35) }, uSkinL: { value: num('hskin', 1.0) }, uHairDet: { value: num('hsdet', 0.75) }, uHairDbg: { value: params.get('hmask') === '1' ? 1 : 0 }, uHairLow: { value: num('hslow', 0.7) } };
+  const U = { uHairMask: { value: mask }, uHairRoot: { value: new TH.Vector3(rc.r, rc.g, rc.b).multiplyScalar(num('hsb', 1.5)) },
+    uHairTop: { value: num('hstop', 0.22) }, uSkinL: { value: num('hskin', 1.0) }, uHairDet: { value: num('hsdet', 0.75) }, uHairDbg: { value: params.get('hmask') === '1' ? 1 : 0 }, uHairLow: { value: num('hslow', 1.4) }, uHairGap: { value: new TH.Vector2(1, 1) }, uHairEdge: { value: num('hsedge', 0.8) }, uHairDetLow: { value: num('hsdet', 0.75) } };
   SCALP.U = U;
   const prev = hm.onBeforeCompile, prevKey = hm.customProgramCacheKey;
   hm.onBeforeCompile = function (sh, r) {
     if (prev && prev !== TH.Material.prototype.onBeforeCompile) prev.call(this, sh, r);
     Object.assign(sh.uniforms, U);
-    let fs = 'uniform sampler2D uHairMask; uniform vec3 uHairRoot; uniform float uHairTop; uniform float uSkinL; uniform float uHairDbg; uniform float uHairDet; uniform float uHairLow;\nfloat hairM = 0.0; float hairC = 0.0;\n' + sh.fragmentShader;
+    let fs = 'uniform sampler2D uHairMask; uniform vec3 uHairRoot; uniform float uHairTop; uniform float uSkinL; uniform float uHairDbg; uniform float uHairDet; uniform float uHairLow; uniform vec2 uHairGap; uniform float uHairEdge; uniform float uHairDetLow;\nfloat hairM = 0.0; float hairC = 0.0;\n' + sh.fragmentShader;
     // colour: after the base map and after any other module's albedo changes (they sit right after map_fragment)
     fs = hook(fs, [['#include <color_fragment>', 'before'], ['#include <map_fragment>', 'after'], ['#include <alphamap_fragment>', 'before']], `
       { vec4 hmk = texture2D( uHairMask, vMapUv ); hairM = smoothstep( 0.1, 0.9, hmk.g ); hairC = hmk.r;
@@ -68,15 +68,28 @@ fix('hair scalp', () => {
         // high-pass of the painting: the strand detail stays, the baked highlight (low frequency) goes
         float pl = dot( texture2D( map, vMapUv, 0.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
         float pb = dot( texture2D( map, vMapUv, 4.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
-        float pt = clamp( pow( pl / max( pb, 0.004 ), uHairDet ), 0.5, 1.6 );
+        float hWny = 1.0;
+        #ifndef FLAT_SHADED
+        hWny = ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).y;
+        #endif
+        // after the cards load the painted detail is toned down on the upper head (it read as dark grain between cards),
+        // but kept on the lower back and the feathered nape, where the cards are sparse and it reads as fine short hair
+        float hDet = mix( mix( uHairDetLow, uHairDet, smoothstep( -0.35, 0.3, hWny ) ), 0.75, 1.0 - smoothstep( 0.45, 1.0, hairC ) );
+        float pt = clamp( pow( pl / max( pb, 0.004 ), hDet ), 0.5, 1.6 );   // the feathered nape edge keeps the painted fine-hair detail
         vec3 hcol = uHairRoot * pt * ( 1.0 + uHairTop * hmk.a );
         // under the nape and the lower back the scalp shows through as mid brown, not root colour (that area gets
         // little light, a dark root tone there read as a black band)
+        // r7: none of these lifts reach the last ~10 mm above the nape/ear hairline (hairC ramps 0..1 over ~14 mm there),
+        // so the edge does not turn into a flat translucent grey band; the edge tint ramps warm into the skin instead
+        float hEdgeK = smoothstep( 0.45, 1.0, hairC );
         #ifndef FLAT_SHADED
-        { float wny = ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).y; hcol *= 1.0 + uHairLow * ( 1.0 - smoothstep( -0.45, 0.35, wny ) );
+        { float wny = ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).y; hcol *= 1.0 + hEdgeK * uHairLow * ( 1.0 - smoothstep( -0.45, 0.35, wny ) );
           // at the silhouette the scalp is seen edge-on and gets little light: lift it so no dark rim peeks between cards
-          float sndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); hcol *= 1.0 + uHairLow * ( 1.0 - smoothstep( 0.1, 0.4, sndv ) ); }
+          float sndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); hcol *= 1.0 + hEdgeK * uHairLow * ( 1.0 - smoothstep( 0.1, 0.4, sndv ) );
+          // once the cards are in: the gaps between them are lifted on the upper head, kept near root tone on the lower third
+          hcol *= mix( 1.0, mix( uHairGap.y, uHairGap.x, smoothstep( -0.35, 0.3, wny ) ), hEdgeK ); }
         #endif
+        hcol = mix( hcol, diffuseColor.rgb * vec3( 1.05, 1.0, 0.95 ), uHairEdge * ( 1.0 - hEdgeK ) );   // the painted fine hair itself near the edge
         diffuseColor.rgb = mix( diffuseColor.rgb, hcol, hairC );
         // below the front hairline: lift the painted dark hairline shading to the skin's value (one hairline only)
         diffuseColor.rgb *= 1.0 + 1.5 * hmk.b * uSkinL; } // hairScalpColour`, 'colour');
@@ -91,7 +104,7 @@ fix('hair scalp', () => {
     for (const k of ['hairScalpColour', 'hairScalpRough', 'hairScalpNormal', 'hairScalpSpec']) if (fs.indexOf(k) < 0) log('FAIL', 'hair scalp missing ' + k);
     sh.fragmentShader = fs;
   };
-  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp7'; };
+  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp8'; };
   hm.needsUpdate = true;
 });
 
@@ -224,7 +237,7 @@ fix('hair cards', () => {
     head.parent.add(mesh);
     // with the cards in place the scalp only shows in the gaps: its painted strand detail (dark swirls) is toned down
     // and it takes a lighter tone, so the gaps between strands read as more hair rather than dark pores
-    if (SCALP.U) { SCALP.U.uHairDet.value = num('hsdet2', 0.05); SCALP.U.uHairRoot.value.multiplyScalar(num('hsgap', 2.2)); }
+    if (SCALP.U) { SCALP.U.uHairDet.value = num('hsdet2', 0.05); SCALP.U.uHairDetLow.value = num('hsdetl', 0.5); SCALP.U.uHairLow.value = num('hslow2', 0.7); SCALP.U.uHairRoot.value.multiplyScalar(1 / num('hsb', 1.5)); SCALP.U.uHairGap.value.set(num('hsgap', 2.2), num('hsgapl', 1.6)); }
     log('hair cards', n, idx.length / 3);
   }).catch(e => log('FAIL', 'hair cards', e && e.message));
 });

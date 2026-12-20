@@ -62,6 +62,12 @@ fix('face skin', () => {
     uWetL: { value: num('fwetl', 1) },         // soft wet line along the lower lid
     uWetV: { value: num('fwetv', 0.019) },     // where the lower lid meets the eyeball below the iris (uv offset below the centre)
     uSclR: { value: num('fsclr', 1) },         // sclera: a little rougher and less mirror-like than the cornea (less glassy)
+    uNoseFace: { value: num('fnosef', 0.65) },    // nose tip: soft highlight compression on its brightest light only (the lit
+    uNoseFaceLo: { value: num('fnosefl', 0.05) }, uNoseFaceHi: { value: num('fnosefh', 0.25) }, // tip, never its shadow side)
+    uGrazeI: { value: num('fgri', 0.25) }, uGrazeD: { value: num('fgrd', 0.35) }, // specular left at grazing angles
+    uFacet: { value: num('ffacet', 0) },       // grazing test also on the true facet normal (silhouette edges)
+    uEyeSpec: { value: num('feyesp', 0.75) },     // eyeball specular
+    uBackCull: { value: num('fcull', 1) },     // drop grazing back faces of the skin (they z-fight on silhouette edges as a dotted light line)
   };
   const tone = ld.load(dir + 'skin_tone.png', () => { U.uToneOn.value = 1; log('ok', 'face skin tone loaded'); }, undefined, () => log('FAIL', 'face skin tone texture'));
   tone.flipY = false; tone.colorSpace = THREE.NoColorSpace; U.uSkinTone.value = tone;
@@ -74,6 +80,7 @@ uniform sampler2D uSkinTone; uniform float uToneOn; uniform sampler2D uPores; un
 uniform float uSkinWrap; uniform float uSkinAmt; uniform float uEyeLift; uniform float uPoreAmt;
 uniform float uNose; uniform float uNoseV; uniform float uNoseLit; uniform float uZones; uniform float uMottle; uniform float uLobe2; uniform float uMatte;
 uniform float uNoseIbl; uniform float uNoseSpec; uniform float uNoseSat; uniform float uFlush; uniform float uRim; uniform float uSclG; uniform float uWetL; uniform float uWetV; uniform float uSclR;
+uniform float uNoseFace; uniform float uNoseFaceLo; uniform float uNoseFaceHi; uniform float uGrazeI; uniform float uGrazeD; uniform float uFacet; uniform float uEyeSpec; uniform float uBackCull;
 uniform float uSpecOcc; uniform float uEyeWet; uniform float uScl; uniform float uLidSh; uniform float uLip; uniform float uEar; uniform float uDbg; uniform float uLidDir;
 float skinSSS = 0.0; float eyeFlat = 0.0; float noseW = 0.0; float skLobe = 0.0; float skTZ = 0.0; float skOcc = 1.0;
 float eyeW = 0.0; float skWet = 0.0; float skScl = 0.0; float skNVg = 1.0; float skSkin = 0.0; float skToneA = 0.4; float skLipW = 0.0; float skLowLip = 0.0;
@@ -90,6 +97,9 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
   skinSSS = uv.y < 0.64 ? 1.0 : 0.0;
   float lum0 = fcLum( diffuseColor.rgb );
   skSkin = skinSSS * smoothstep( 0.05, 0.12, lum0 );                 // skin, not the painted hair
+  // the head is double sided: on a silhouette (cheek over the nose in profile) the back faces that share the
+  // contour edge win the depth test on some pixels and, lit with a flipped normal, draw a dotted light seam
+  if ( uBackCull > 0.5 && ! gl_FrontFacing && skSkin > 0.5 && abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) < 0.45 ) discard;
   vec4 skTone = mix( vec4( 0.5, 0.5, 0.5, 0.4 ), texture2D( uSkinTone, uv ), uToneOn );
   skToneA = skTone.a;
   diffuseColor.rgb *= pow( mix( vec3( 1.0 ), skTone.rgb * 0.5 + 0.75, uSkinAmt * uToneOn ), vec3( 2.2 ) );
@@ -255,13 +265,20 @@ skNVg = saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) );
     fs = hook(fs, 'roughness', ['#include <roughnessmap_fragment>', '#include <metalnessmap_fragment>'], ROUGH);
     // after aomap_fragment so the grazing cap also covers a rim term another module adds after lights_fragment_end
     fs = hook(fs, 'occlusion', ['#include <aomap_fragment>', '#include <lights_fragment_end>'],
-      '{ float skG = mix( 1.0, smoothstep( 0.02, 0.25, min( skNVg, saturate( dot( geometryNormal, geometryViewDir ) ) ) ), uRim * ( 1.0 - eyeW ) );\n' +
-      '  reflectedLight.indirectSpecular *= skOcc * ( 1.0 - 0.35 * eyeW * uEyeWet ) * ( 1.0 - 0.5 * skScl * uSclR * ( 1.0 - skWet ) ) * ( 1.0 - uNoseSpec * noseW ) * mix( 0.25, 1.0, skG );\n' +
-      '  reflectedLight.directSpecular *= mix( 1.0, skOcc, 0.6 ) * ( 1.0 - 0.6 * uNoseSpec * noseW ) * mix( 0.35, 1.0, skG );\n' +
+      '{ vec3 skV = normalize( vViewPosition );\n' +
+      '  float skFNV = abs( dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), skV ) );\n' +
+      '  float skNV = min( skNVg, saturate( dot( geometryNormal, geometryViewDir ) ) ); skNV = mix( skNV, min( skNV, skFNV ), uFacet );\n' +
+      '  float skG = mix( 1.0, smoothstep( 0.02, 0.25 + 0.1 * uFacet, skNV ), uRim * ( 1.0 - eyeW ) );\n' +
+      '  float skES = mix( 1.0, uEyeSpec, eyeW );\n' +
+      '  reflectedLight.indirectSpecular *= skOcc * ( 1.0 - 0.35 * eyeW * uEyeWet ) * ( 1.0 - 0.5 * skScl * uSclR * ( 1.0 - skWet ) ) * ( 1.0 - uNoseSpec * noseW ) * mix( uGrazeI, 1.0, skG ) * skES;\n' +
+      '  reflectedLight.directSpecular *= mix( 1.0, skOcc, 0.6 ) * ( 1.0 - 0.6 * uNoseSpec * noseW ) * mix( uGrazeD, 1.0, skG ) * skES;\n' +
+      '  vec3 skTot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular;\n' +
+      '  float skNF = 1.0 - uNoseFace * noseW * smoothstep( uNoseFaceLo, uNoseFaceHi, fcLum( skTot ) );\n' +
+      '  reflectedLight.directDiffuse *= skNF; reflectedLight.indirectDiffuse *= skNF; reflectedLight.directSpecular *= skNF; reflectedLight.indirectSpecular *= skNF;\n' +
       '  reflectedLight.indirectDiffuse *= 1.0 - uNoseIbl * noseW;\n' +
       '  reflectedLight.directSpecular += vec3( 1.0, 0.97, 0.95 ) * 0.05 * skWet; }');
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|faceSkin6'; };
+  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|faceSkin7'; };
   m.needsUpdate = true;
 });
