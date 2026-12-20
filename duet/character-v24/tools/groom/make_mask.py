@@ -1,0 +1,45 @@
+# scalp mask for polish_hair.js: 128x128 RGBA on the head UVs (row 0 = v 0), embedded as base64 (no network)
+# R = hair colour weight (soft ramp inside the hairline, much wider at the nape), G = matte zone (grown),
+# B = band below the front hairline where the painted dark hairline shading is lifted to skin, A = top weight
+import sys, base64, numpy as np
+from PIL import Image
+from scipy import ndimage
+A = dict(a.split('=') for a in sys.argv[1:]); f = lambda k, d: float(A.get(k, d))
+m = np.load('mask.npy'); S = m.shape[0]
+gy, gx = np.mgrid[0:S, 0:S]; gu = (gx + 0.5) / S; gv = (gy + 0.5) / S
+MPP = 0.5 / S                                         # ~metres per pixel on the head island
+inside = m > 0.5
+din = ndimage.distance_transform_edt(inside) * MPP     # metres inside the hairline
+dout = ndimage.distance_transform_edt(~inside) * MPP   # metres outside
+# back of the head: u near 0 or 1 (seam), and low (nape)
+backw = np.clip((np.abs(gu - 0.5) - 0.22) / 0.12, 0, 1)
+napew = backw * np.clip((gv - 0.36) / 0.06, 0, 1)
+W = f('wfront', 0.005) + (f('wnape', 0.014) - f('wfront', 0.005)) * napew
+R = np.clip((din + f('ofs', 0.0)) / W, 0, 1); R = R * R * (3 - 2 * R)
+# a short soft tail outside at the nape, so the tint fades into the skin instead of stopping at a line
+tail = napew * np.clip(1 - dout / f('tail', 0.006), 0, 1) ** 2 * f('tailamt', 0.35)
+R = np.maximum(R, tail * (~inside))
+G = np.clip(1 - dout / f('grow', 0.006), 0, 1) * (1 - 0.0 * inside); G[inside] = 1
+frontw = np.clip(1 - np.abs(gu - 0.5) / 0.24, 0, 1) ** 0.5 * (gv < 0.36) * (gv > 0.12)
+# front band: the painted texture has a dark soft shading for ~1 cm below its hairline. Store the low-frequency gain
+# that brings it to the value of the forehead skin just below it (texture detail kept, only the shading removed)
+im = np.asarray(Image.open('./data/head_c_small.png').convert('RGB').resize((S, S), Image.LANCZOS)).astype(np.float64) / 255
+lin = np.where(im <= 0.04045, im / 12.92, ((im + 0.055) / 1.055) ** 2.4); lum = lin @ [0.3, 0.59, 0.11]
+wsk = (~inside) & (dout > f('r0', 0.016)) & (dout < f('r1', 0.024)) & (frontw > 0)
+num_ = ndimage.gaussian_filter(lum * wsk, 24); den = ndimage.gaussian_filter(wsk.astype(float), 24)
+target = num_ / np.maximum(den, 1e-6)                       # forehead skin value nearby (smooth)
+lb = ndimage.gaussian_filter(lum, f('bsig', 5))             # painted value, low frequency
+win = np.clip(1 - (dout - f('b0', 0.012)) / f('bw', 0.008), 0, 1) * (~inside) * frontw * (den > 0.02)
+gain = np.clip(target / np.maximum(lb, 1e-4), 1, 2.5)
+B = (gain - 1) / 1.5 * win
+Atop = np.clip(1 - gv / 0.2, 0, 1)
+img = np.stack([R, G, B, Atop], -1)
+img = ndimage.gaussian_filter(img, (2.5, 2.5, 0))
+u8 = (np.clip(img, 0, 1) * 255).astype(np.uint8)   # per channel (an RGBA resize would premultiply by A)
+small = np.stack([np.asarray(Image.fromarray(u8[..., i]).resize((128, 128), Image.BOX)) for i in range(4)], -1)
+Image.fromarray(small).save('scalp_mask_preview.png')
+Image.fromarray(np.concatenate([small[..., i] for i in range(4)], 1)).resize((1024, 256)).save('/tmp/mask_new.png')
+b64 = base64.b64encode(small.tobytes()).decode()
+open(A.get('out', '../../room-details/viewer/assets/polish_hair/scalp_mask.js'), 'w').write(
+    "// hair area on the head UVs (128x128 RGBA, row 0 = v 0): R hair colour weight, G matte zone, B front band where the painted hairline shading is lifted, A top\nexport default '" + b64 + "';\n")
+print('mask bytes', len(b64))

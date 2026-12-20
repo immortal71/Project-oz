@@ -1,4 +1,9 @@
 // v24 polish: hair. Loaded after tweaks.js.
+import SCALP_MASK from './polish_hair/scalp_mask.js';
+// start loading the groom at once (it is the only network asset), before anything else waits
+const groomText = new URLSearchParams(location.search).get('hc') === '0' ? null : fetch(new URL('./polish_hair/' + (new URLSearchParams(location.search).get('hg') || 'groom') + '.bin.txt', import.meta.url).href)
+  .then(r => { if (!r.ok) throw new Error('groom ' + r.status); return r.text(); });
+if (groomText) groomText.catch(() => {});
 const ready = () => new Promise(r => window.__room ? r(window.__room) : addEventListener('room-ready', () => r(window.__room), { once: true }));
 const R = await ready();
 const { scene, params } = R;
@@ -7,176 +12,219 @@ const log = (...a) => console.warn('polish', ...a);
 const findAll = (root, fn) => { const out = []; root.traverse(o => { if (fn(o)) out.push(o); }); return out; };
 const mats = o => (Array.isArray(o.material) ? o.material : [o.material]).filter(Boolean);
 const fix = (name, f) => { try { f(); log('ok', name); } catch (e) { log('FAIL', name, e && e.message); } };
+const num = (k, d) => { const v = params.get(k); return v === null ? d : Number(v); };
+const headOf = () => { const a = R.objs.avatar; if (!a) throw new Error('avatar missing'); const h = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0]; if (!h) throw new Error('head missing'); return h; };
 
-// v24: real short hair. The figure's hair was only painted on the scalp, so from behind it read as a flat,
-// glossy dark cap. Grow it as stacked hair shells over the painted hair area. The strand map
-// (polish_hair/hair_strand.webp, made offline from the head's own UVs) holds thin tapered strands laid along
-// the growth flow (from the crown down to the nape and the ears): R = strand height, G = per-strand tone,
-// B = how far in from the hairline. Shell colour comes from polish_hair/hair_col.webp, the painted hair with
-// its baked gloss calmed and pushed out past the hairline, so wisps at the nape stay hair-coloured. The face,
-// ears and forehead get no shells; the head material itself is not touched.
-fix('hair', () => {
-  const a = R.objs.avatar; if (!a) throw new Error('avatar missing');
-  const head = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0];
-  if (!head) throw new Error('head missing');
-  const base = mats(head)[0]; if (!base.map) throw new Error('head texture missing');
-  const TH = window.__v && window.__v.THREE; if (!TH) throw new Error('THREE missing');
-  const num = (k, d) => { const v = params.get(k); return v === null ? d : Number(v); };
-  const LAYERS = num('hl', 18), LEN = num('hlen', 0.0075), BEND = num('hbend', 0.9), LIFT = num('hlift', 1.45);
-  const base_ = new URL('./polish_hair/', import.meta.url).href;
-  const ld = new TH.TextureLoader();
-  const strand = ld.load(base_ + 'hair_strand.webp'), col = ld.load(base_ + 'hair_col.webp'), clump = ld.load(base_ + 'hair_clump.webp');
-  for (const t of [strand, col, clump]) { t.flipY = base.map.flipY; t.wrapS = t.wrapT = 1001; }
-  clump.colorSpace = TH.NoColorSpace; clump.anisotropy = 8;
-  const HB = num('hb', 1.0), HSPEC = num('hspec', 1.0);
-  const BASE = new TH.Color(0x5e4230).convertSRGBToLinear().multiplyScalar(HB);
-  const HL = new TH.Vector3(0.3, 1.0, 0.45).normalize();
-  window.__hairCommon = { BASE, HL, HSPEC };
-  strand.colorSpace = TH.NoColorSpace; strand.generateMipmaps = true; strand.minFilter = 1008; strand.magFilter = 1006;
-  col.colorSpace = base.map.colorSpace || TH.SRGBColorSpace;
-  const CROWN = 'vec3(0.1598, 1.3856, 0.2996)';
-  for (let k = 1; k <= LAYERS; k++) {
-    const t = k / LAYERS;
-    const m = new T.Std({ map: col, roughness: 0.95, metalness: 0, alphaTest: 0.5, side: 0, envMapIntensity: 0.15 });
-    m.alphaToCoverage = true;
-    m.color.setScalar(1);
-    m.name = 'M_avatar_hair_shell';
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uT: { value: t }, uLen: { value: LEN }, uBend: { value: BEND }, uLift: { value: LIFT }, uStrand: { value: strand }, uHead: { value: base.map }, uClump: { value: clump }, uBase: { value: BASE }, uHL: { value: HL }, uSpec: { value: HSPEC } });
-      sh.vertexShader = 'uniform float uT; uniform float uLen; uniform float uBend; varying vec3 vHairT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-        `#include <begin_vertex>
-         { vec3 n = normalize(objectNormal);
-           // short back and sides, a bit more length on top and at the crown
-           float f = 1.15 - 0.70 * clamp((uv.y - 0.17) / 0.28, 0.0, 1.0);
-           vec3 dir = normalize(position - ${CROWN}) + vec3(0.0, -0.7, 0.0) + 0.35 * vec3(sin(position.x * 61.0 + position.y * 23.0), 0.0, cos(position.z * 57.0 + position.y * 31.0));
-           dir -= n * dot(dir, n); dir = normalize(dir + 1e-5);
-           transformed += n * uLen * f * uT + dir * uLen * f * uBend * uT * uT;
-           vHairT = normalize((modelViewMatrix * vec4(dir, 0.0)).xyz); }`);
-      sh.fragmentShader = 'uniform float uT; uniform float uLift; uniform sampler2D uStrand; uniform sampler2D uHead; uniform sampler2D uClump; uniform vec3 uBase; uniform vec3 uHL; uniform float uSpec; varying vec3 vHairT; float hairFine = 0.5; float hairGap = 0.0;\n' + sh.fragmentShader
-        .replace('#include <map_fragment>',
-        `#include <map_fragment>
-         vec3 hs = texture2D(uStrand, vMapUv).rgb;
-         // v24c: colour from combed strand and clump maps (polish_hair/hair_clump.webp: r clump tone, g fine strands,
-         // b dark gaps between clumps), not from the painted hair, so the head reads as many strands, not a smooth cap
-         vec3 hc = texture2D(uClump, vMapUv).rgb;
-         hairFine = hc.g; hairGap = hc.b;
-         float ao = mix(0.55, 1.0, pow(uT, 0.8));                       // inner layers in their own shadow
-         float tone = (0.32 + 1.05 * hc.r) * (0.50 + 0.85 * hc.g) * (1.0 - 0.70 * hc.b * (1.0 - 0.3 * uT));
-         vec3 hcol = uBase * mix(vec3(1.0), vec3(1.16, 1.0, 0.84), uT * (0.4 + 0.6 * hs.g));  // tips a touch lighter and warmer
-         diffuseColor.rgb = hcol * tone * ao * (0.85 + 0.30 * hs.g) * 2.8;`)
-        .replace('#include <opaque_fragment>',
-        `{ // strand sheen (Kajiya-Kay): two thin highlights along the hair direction, broken up by the strands
-           vec3 T = normalize(vHairT); vec3 N = normal; vec3 V = normalize(vViewPosition);
-           vec3 L = normalize((viewMatrix * vec4(uHL, 0.0)).xyz); vec3 H = normalize(L + V);
-           float sft = (hairFine - 0.5) * 0.35;
-           vec3 T1 = normalize(T + N * (0.10 + sft)), T2 = normalize(T + N * (-0.15 + sft));
-           float d1 = dot(T1, H), d2 = dot(T2, H);
-           float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), 90.0), s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), 24.0);
-           float lit = smoothstep(-0.2, 0.6, dot(N, L));
-           float brk = smoothstep(0.30, 0.80, hairFine) * (1.0 - hairGap);
-           outgoingLight += (vec3(0.85, 0.80, 0.74) * s1 * 0.06 + uBase * 2.4 * s2 * 0.17) * lit * (0.35 + 0.65 * brk) * uSpec * mix(0.35, 1.0, uT); }
-         #include <opaque_fragment>`)
-        .replace('#include <alphatest_fragment>',
-        `{ float need = 0.06 + uT * 0.88 + (1.0 - smoothstep(0.25, 0.85, hs.b)) * (0.35 + 0.65 * uT);
-           // only where the head is painted as hair: a blurred read of the head's own texture (skin is light)
-           float hLum = dot( texture2D( uHead, vMapUv, 3.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
-           need += smoothstep( 0.022, 0.07, hLum ) * ( 0.6 + 0.9 * uT );
-           need += texture2D( uClump, vMapUv ).b * 0.30 * uT;   // gaps between clumps reach deeper
-           diffuseColor.a = smoothstep(need - 0.035, need + 0.035, hs.r); }
-         #include <alphatest_fragment>`);
-    };
-    m.customProgramCacheKey = () => 'hair3_' + k;
-    const sh = new T.Mesh(head.geometry, m);
-    sh.name = 'avatar_hair_' + k; sh.castShadow = false; sh.receiveShadow = true; sh.frustumCulled = false;
-    sh.renderOrder = 1;
-    sh.position.copy(head.position); sh.quaternion.copy(head.quaternion); sh.scale.copy(head.scale);
-    head.parent.add(sh);
+// v26 hair. The figure's hair existed only as paint on the head texture: a smooth, glossy dark cap with a baked
+// highlight. It is now two parts that need nothing slow from the network to look right:
+//  1. scalp (instant): inside the painted hair area the head turns into matte hair roots (no gloss, no baked
+//     highlight, a soft lift on top), fading into the skin over a wide soft band at the nape; just below the
+//     front hairline the painted dark hairline shading is lifted to skin so there is only one hairline;
+//  2. a short-hair card groom (polish_hair/groom.bin.txt, ~10k cards grown offline from the head surface:
+//     crown whorl, short tapered back and sides, a bit longer on top, broad soft clumps, a top lift baked into
+//     the colours, cards getting shorter, thinner and sparser toward the hairline so the nape feathers out).
+//     Its strand texture is drawn here in code (no download) with mip levels that keep the hair's coverage at
+//     a distance. Plain built-in material, matte, colour from the vertices.
+// r6: colour moved from mauve-maroon to a neutral dark brown (real-viewer hair pixels hue ~23 deg, r/b ~1.65, g/b ~1.25);
+// once the cards are in, the scalp only shows in the gaps, so it loses its painted detail and gets lighter (no dark grain);
+// the cards get an ambient floor where they face down and where they are seen edge-on, so the lower back and the outline
+// never crush to black. Every smoothstep keeps its edges in ascending order (reversed edges are undefined in GLSL).
+// ?hc=0 cards off, ?hs=0 scalp change off. The scalp patch works in either order with polish_face.js: each hook
+// has a fallback anchor and anything that cannot be placed is reported as FAIL.
+const TH = window.__v && window.__v.THREE;
+const ROOT = [0.174, 0.142, 0.1125];   // sRGB root brown, matches the darker card colours
+const SCALP = {};
+const TIPL = [0.2673, 0.2284, 0.1899].map(c => Math.pow(c, 2.2) * 0.9);   // tip colour (linear), for the outline lift
+// put code next to the first anchor found in a shader; report if none is there
+function hook(src, anchors, code, name) {
+  for (const [a, where] of anchors) {
+    if (src.indexOf(a) >= 0) return src.replace(a, where === 'before' ? code + '\n' + a : a + '\n' + code);
   }
-});
+  log('FAIL', 'hair scalp hook ' + name + ' (no anchor; another module replaced it)');
+  return src;
+}
 
-// v24c: the scalp layer under the shells. The head's own texture had the hair painted on as a smooth dark cap,
-// which showed between the strands and read as a polished ball. Inside the painted hair area it now takes the same
-// combed strand-and-clump colour as the deepest shell, so every layer of the hair carries real strand texture.
-fix('hair scalp layer', () => {
-  const a = R.objs.avatar; if (!a) throw new Error('avatar missing');
-  const head = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0]; if (!head) throw new Error('head missing');
-  const TH = window.__v && window.__v.THREE; const HC = window.__hairCommon; if (!TH || !HC) throw new Error('hair common missing');
-  const hm = mats(head).find(x => x.name === 'M_avatar_head');
-  const dir = new URL('./polish_hair/', import.meta.url).href, ld = new TH.TextureLoader();
-  const clump = ld.load(dir + 'hair_clump.webp'), strand = ld.load(dir + 'hair_strand.webp');
-  for (const t of [clump, strand]) { t.flipY = hm.map.flipY; t.colorSpace = TH.NoColorSpace; }
+fix('hair scalp', () => {
+  if (params.get('hs') === '0') return;
+  if (!TH) throw new Error('THREE missing');
+  const head = headOf(); const hm = mats(head).find(x => x.name === 'M_avatar_head');
+  const raw = atob(SCALP_MASK), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+  if (u8.length !== 128 * 128 * 4) throw new Error('scalp mask size ' + u8.length);
+  const mask = new TH.DataTexture(u8, 128, 128, TH.RGBAFormat, TH.UnsignedByteType);
+  mask.magFilter = mask.minFilter = TH.LinearFilter; mask.generateMipmaps = false; mask.flipY = false; mask.needsUpdate = true;
+  const rc = new TH.Color().setRGB(...ROOT, TH.SRGBColorSpace);
+  const U = { uHairMask: { value: mask }, uHairRoot: { value: new TH.Vector3(rc.r, rc.g, rc.b).multiplyScalar(num('hsb', 1.0)) },
+    uHairTop: { value: num('hstop', 0.35) }, uSkinL: { value: num('hskin', 1.0) }, uHairDet: { value: num('hsdet', 0.75) }, uHairDbg: { value: params.get('hmask') === '1' ? 1 : 0 }, uHairLow: { value: num('hslow', 0.7) } };
+  SCALP.U = U;
   const prev = hm.onBeforeCompile, prevKey = hm.customProgramCacheKey;
   hm.onBeforeCompile = function (sh, r) {
     if (prev && prev !== TH.Material.prototype.onBeforeCompile) prev.call(this, sh, r);
-    Object.assign(sh.uniforms, { uScClump: { value: clump }, uScStrand: { value: strand }, uScBase: { value: HC.BASE } });
-    sh.fragmentShader = 'uniform sampler2D uScClump; uniform sampler2D uScStrand; uniform vec3 uScBase;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { float pl = dot(texture2D(map, vMapUv, 3.5).rgb, vec3(0.3, 0.59, 0.11));
-        float hmask = (1.0 - smoothstep(0.022, 0.07, pl)) * smoothstep(0.25, 0.85, texture2D(uScStrand, vMapUv).b);
-        vec3 hc = texture2D(uScClump, vMapUv).rgb;
-        vec3 hcol = uScBase * (0.32 + 1.05 * hc.r) * (0.50 + 0.85 * hc.g) * (1.0 - 0.70 * hc.b) * 0.8;
-        diffuseColor.rgb = mix(diffuseColor.rgb, hcol, hmask); }`);
+    Object.assign(sh.uniforms, U);
+    let fs = 'uniform sampler2D uHairMask; uniform vec3 uHairRoot; uniform float uHairTop; uniform float uSkinL; uniform float uHairDbg; uniform float uHairDet; uniform float uHairLow;\nfloat hairM = 0.0; float hairC = 0.0;\n' + sh.fragmentShader;
+    // colour: after the base map and after any other module's albedo changes (they sit right after map_fragment)
+    fs = hook(fs, [['#include <color_fragment>', 'before'], ['#include <map_fragment>', 'after'], ['#include <alphamap_fragment>', 'before']], `
+      { vec4 hmk = texture2D( uHairMask, vMapUv ); hairM = smoothstep( 0.1, 0.9, hmk.g ); hairC = hmk.r;
+        // the painted hair's strand detail, compressed (no baked highlight survives), under a matte root colour
+        // high-pass of the painting: the strand detail stays, the baked highlight (low frequency) goes
+        float pl = dot( texture2D( map, vMapUv, 0.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
+        float pb = dot( texture2D( map, vMapUv, 4.5 ).rgb, vec3( 0.3, 0.59, 0.11 ) );
+        float pt = clamp( pow( pl / max( pb, 0.004 ), uHairDet ), 0.5, 1.6 );
+        vec3 hcol = uHairRoot * pt * ( 1.0 + uHairTop * hmk.a );
+        // under the nape and the lower back the scalp shows through as mid brown, not root colour (that area gets
+        // little light, a dark root tone there read as a black band)
+        #ifndef FLAT_SHADED
+        { float wny = ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).y; hcol *= 1.0 + uHairLow * ( 1.0 - smoothstep( -0.45, 0.35, wny ) );
+          // at the silhouette the scalp is seen edge-on and gets little light: lift it so no dark rim peeks between cards
+          float sndv = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); hcol *= 1.0 + uHairLow * ( 1.0 - smoothstep( 0.1, 0.4, sndv ) ); }
+        #endif
+        diffuseColor.rgb = mix( diffuseColor.rgb, hcol, hairC );
+        // below the front hairline: lift the painted dark hairline shading to the skin's value (one hairline only)
+        diffuseColor.rgb *= 1.0 + 1.5 * hmk.b * uSkinL; } // hairScalpColour`, 'colour');
+    // matte: set late so a later roughness change from another module cannot bring the gloss back
+    fs = hook(fs, [['#include <lights_physical_fragment>', 'before'], ['#include <roughnessmap_fragment>', 'after']],
+      ' roughnessFactor = mix( roughnessFactor, 1.0, hairM ); // hairScalpRough', 'rough');
+    fs = hook(fs, [['#include <emissivemap_fragment>', 'before'], ['#include <normal_fragment_maps>', 'after'], ['#include <clearcoat_normal_fragment_begin>', 'before']],
+      ' normal = normalize( mix( normal, nonPerturbedNormal, hairM ) ); // hairScalpNormal', 'normal');
+    fs = hook(fs, [['#include <aomap_fragment>', 'after'], ['#include <lights_fragment_end>', 'after']],
+      ' reflectedLight.indirectSpecular *= 1.0 - 0.85 * hairM; reflectedLight.directSpecular *= 1.0 - 0.9 * hairM; // hairScalpSpec', 'spec');
+    fs = hook(fs, [['#include <dithering_fragment>', 'after']], ' if ( uHairDbg > 0.5 && hairC > 0.5 ) gl_FragColor = vec4( 1.0, 0.0, 1.0, 1.0 );', 'dbg');
+    for (const k of ['hairScalpColour', 'hairScalpRough', 'hairScalpNormal', 'hairScalpSpec']) if (fs.indexOf(k) < 0) log('FAIL', 'hair scalp missing ' + k);
+    sh.fragmentShader = fs;
   };
-  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp3'; };
+  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp7'; };
   hm.needsUpdate = true;
 });
 
-// v24b: strand cards. The shells give the hair its density; on top of them sit about 4,200 thin tapered hair
-// cards grown offline from the head's own surface (polish_hair/hair_cards.bin.txt, base64): short at the back and sides,
-// longer on top, laid along the growth flow from the crown, standing a few millimetres off the scalp, so the
-// silhouette breaks up like real short hair. Each card takes its colour from the painted hair at its root, a
-// little lighter at the tips. ?hc=0 turns the cards off.
+// strand atlas, drawn in code: 8 card variants side by side (32 px each), v from root (0) to tip (1).
+// RGB = strand tone (linear), A = coverage. Mip levels are built by hand and their alpha rescaled so the share of
+// texels passing the alpha test stays the same, so the hair keeps its density far away instead of thinning out.
+function strandAtlas() {
+  const VW = 32, NV = 8, W = VW * NV, H = 128; let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const lvl0 = new Float32Array(W * H * 4);
+  const put = (v, x, y, tone, cov) => { const o = (y * W + v * VW + x) * 4; if (cov > lvl0[o + 3]) { lvl0[o] = lvl0[o + 1] = lvl0[o + 2] = tone; lvl0[o + 3] = cov; } };
+  for (let v = 0; v < NV; v++) {
+    const sparse = v >= 6;   // variants 6 and 7: a few thin separate hairs, for the cards at the hairline (feathered edge)
+    const k = sparse ? 3 + Math.floor(rnd() * 2) : num('hk', 6) + Math.floor(rnd() * 3);
+    // strands come in 2-3 sub-clumps that share a length and a tone and converge a little at the tips, so the card
+    // reads as a few soft locks instead of an even comb of fine lines
+    const ng = sparse ? k : 2 + Math.floor(rnd() * 2), grp = [];
+    for (let gI = 0; gI < ng; gI++) grp.push({ cx: 4 + (gI + 0.5) / ng * (VW - 8) + (rnd() - 0.5) * 2, len: (sparse ? 0.7 : 0.8) + rnd() * (sparse ? 0.3 : 0.2), br: num('hbr0', 1.0) + rnd() * (1 - num('hbr0', 1.0)) });
+    for (let s = 0; s < k; s++) {
+      const G = grp[Math.floor((s + 0.5) / k * ng)];
+      const x0 = 3 + (s + 0.5) / k * (VW - 6) + (rnd() - 0.5) * 2, w0 = (VW - 6) / k * (sparse ? 0.45 : 0.8 + rnd() * 0.25);
+      const len = Math.min(1, G.len * (num('hsl0', 0.76) + rnd() * (1.04 - num('hsl0', 0.76)))), conv = (G.cx - x0) * num('hconv', 0.55), bend = (rnd() - 0.5) * 2.5, br = G.br * (0.94 + rnd() * 0.06);
+      for (let y = 0; y < H; y++) {
+        const t = (y + 0.5) / H; if (t > len) break; const tt = t / len;
+        const cx = x0 + conv * tt * tt + bend * Math.sin(tt * 3.1), hw = Math.max(0.35, w0 * 0.5 * (1 - Math.pow(tt, 1.8)));
+        for (let x = Math.max(0, Math.floor(cx - hw - 2)); x < Math.min(VW, Math.ceil(cx + hw + 2)); x++) {
+          const d = Math.abs(x + 0.5 - cx), cov = Math.min(1, Math.max(0, hw - d + 0.5));
+          if (cov > 0) put(v, x, y, br * (0.86 + 0.14 * Math.max(0, 1 - d / (hw + 0.5))), cov);
+        }
+      }
+    }
+    // roots: solid, so a card grows out of the scalp without a visible gap (not on the sparse hairline cards)
+    if (!sparse) for (let y = 0; y < H * 0.14; y++) for (let x = 2; x < VW - 2; x++) { const o = (y * W + v * VW + x) * 4; if (lvl0[o + 3] < 1) { lvl0[o + 3] = 1; lvl0[o] = lvl0[o + 1] = lvl0[o + 2] = Math.max(lvl0[o], 0.75); } }
+  }
+  // empty texels take a mid strand tone (not black), so filtering and mip averaging never darken strand edges
+  for (let i = 0; i < lvl0.length; i += 4) if (lvl0[i + 3] === 0) lvl0[i] = lvl0[i + 1] = lvl0[i + 2] = 0.85;
+  const TEST = 0.5, frac = (a) => { let c = 0; for (let i = 3; i < a.length; i += 4) if (a[i] >= TEST) c++; return c / (a.length / 4); };
+  const target = frac(lvl0); const mips = []; let cur = lvl0, cw = W, ch = H;
+  const pack = (a, w, h) => { const u = new Uint8Array(w * h * 4); for (let i = 0; i < a.length; i++) u[i] = Math.round(Math.min(1, Math.max(0, a[i])) * 255); return { data: u, width: w, height: h }; };
+  mips.push(pack(lvl0, W, H));
+  while (cw > 1 || ch > 1) {
+    const nw = Math.max(1, cw >> 1), nh = Math.max(1, ch >> 1), nx = new Float32Array(nw * nh * 4);
+    // colour averaged by coverage (alpha-weighted), alpha plainly averaged
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+      let sa = 0, n = 0; const sc = [0, 0, 0], sp = [0, 0, 0];
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+        const o = ((Math.min(ch - 1, 2 * y + dy)) * cw + Math.min(cw - 1, 2 * x + dx)) * 4, a = cur[o + 3];
+        for (let c = 0; c < 3; c++) { sc[c] += cur[o + c] * a; sp[c] += cur[o + c]; } sa += a; n++;
+      }
+      const o = (y * nw + x) * 4; for (let c = 0; c < 3; c++) nx[o + c] = sa > 1e-4 ? sc[c] / sa : sp[c] / n; nx[o + 3] = sa / n;
+    }
+    // rescale alpha so the share of texels passing the alpha test keeps level 0's coverage, rising a little per level:
+    // far away the cards fill in to a soft solid mass instead of a salt-and-pepper of sub-pixel strands and gaps
+    const lvT = Math.min(0.96, target * (1 + num('hmipc', 0.1) * mips.length));
+    let lo = 0.5, hi = 16; for (let it = 0; it < 18; it++) { const m = (lo + hi) / 2; let c = 0; for (let i = 3; i < nx.length; i += 4) if (nx[i] * m >= TEST) c++; if (c / (nw * nh) < lvT) lo = m; else hi = m; }
+    const scaled = nx.slice(); for (let i = 3; i < scaled.length; i += 4) scaled[i] = Math.min(1, nx[i] * hi);
+    mips.push(pack(scaled, nw, nh)); cur = nx; cw = nw; ch = nh;
+  }
+  const tex = new TH.DataTexture(mips[0].data, W, H, TH.RGBAFormat, TH.UnsignedByteType);
+  tex.mipmaps = mips; tex.generateMipmaps = false; tex.minFilter = TH.LinearMipmapLinearFilter; tex.magFilter = TH.LinearFilter;
+  tex.colorSpace = TH.NoColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.needsUpdate = true;
+  return tex;
+}
+
 fix('hair cards', () => {
   if (params.get('hc') === '0') return;
-  const TH = window.__v && window.__v.THREE; if (!TH) throw new Error('THREE missing');
-  const a = R.objs.avatar; if (!a) throw new Error('avatar missing');
-  const head = findAll(a, o => o.isMesh && mats(o).some(m => m.name === 'M_avatar_head'))[0]; if (!head) throw new Error('head missing');
-  const dir = new URL('./polish_hair/', import.meta.url).href;
-  fetch(dir + 'hair_cards.bin.txt').then(r => r.text()).then(t => {
-    const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); const buf = u8.buffer;
-    const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 0, 64)).trim());
-    let o = 64; const nv = h.v, ni = h.i;
-    const pos = new Float32Array(buf, o, nv * 3); o += nv * 12;
-    const nor = new Float32Array(buf, o, nv * 3); o += nv * 12;
-    const uv = new Float32Array(buf, o, nv * 2); o += nv * 8;
-    const col = new Uint8Array(buf, o, nv * 4); o += nv * 4;
-    const idx = new Uint32Array(buf, o, ni);
+  if (!TH) throw new Error('THREE missing');
+  const head = headOf();
+  const atlas = strandAtlas();
+  groomText.then(t => {
+    const bin = atob(t.trim()), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const h = JSON.parse(new TextDecoder().decode(u8.subarray(0, 160)).trim()), n = h.n, RW = h.r;
+    const rows = new DataView(u8.buffer, 160, n * RW * 12), cards = u8.subarray(160 + n * RW * 12);
+    const nv = n * RW * 2, pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3); const LIN = new Float32Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    const idx = new Uint32Array(n * (RW - 1) * 6);
+    const P = new Float32Array(RW * 3), Nn = new Float32Array(RW * 3), C = new Uint8Array(RW * 3);
+    const twA = num('htw', 1);
+    for (let c = 0; c < n; c++) {
+      for (let r = 0; r < RW; r++) {
+        const o = (c * RW + r) * 12;
+        for (let k = 0; k < 3; k++) { P[r * 3 + k] = h.lo[k] + rows.getUint16(o + 2 * k, true) * h.sc[k]; Nn[r * 3 + k] = rows.getInt8(o + 6 + k) / 127; C[r * 3 + k] = rows.getUint8(o + 9 + k); }
+      }
+      const wd = cards[c * 4] * 0.0001, tw = (cards[c * 4 + 1] << 24 >> 24) / 80 * twA, va = cards[c * 4 + 2];
+      for (let r = 0; r < RW; r++) {
+        const a = Math.max(0, r - 1), b = Math.min(RW - 1, r + 1);
+        let tx = P[b * 3] - P[a * 3], ty = P[b * 3 + 1] - P[a * 3 + 1], tz = P[b * 3 + 2] - P[a * 3 + 2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        const nx = Nn[r * 3], ny = Nn[r * 3 + 1], nz = Nn[r * 3 + 2];
+        let sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+        const v = r / (RW - 1), ang = tw * (0.35 + 0.65 * v), ca = Math.cos(ang), sa = Math.sin(ang);
+        // twist the card about its length: side' = side*cos + normal*sin (the normal stays the scalp's, for soft shading)
+        const wx = sx * ca + nx * sa, wy = sy * ca + ny * sa, wz = sz * ca + nz * sa, hw = wd * 0.5 * (1 - num('htap', 0.6) * v);
+        for (let sd = 0; sd < 2; sd++) {
+          const i = (c * RW + r) * 2 + sd, sg = sd ? 1 : -1;
+          pos[i * 3] = P[r * 3] + wx * hw * sg; pos[i * 3 + 1] = P[r * 3 + 1] + wy * hw * sg; pos[i * 3 + 2] = P[r * 3 + 2] + wz * hw * sg;
+          nor[i * 3] = nx; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = nz;
+          uv[i * 2] = (va + 0.02 + 0.96 * sd) / 8; uv[i * 2 + 1] = v * 0.995;
+          col[i * 3] = LIN[C[r * 3]]; col[i * 3 + 1] = LIN[C[r * 3 + 1]]; col[i * 3 + 2] = LIN[C[r * 3 + 2]];
+        }
+      }
+      for (let r = 0; r < RW - 1; r++) { const a0 = (c * RW + r) * 2, o = (c * (RW - 1) + r) * 6; idx.set([a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3], o); }
+    }
     const g = new TH.BufferGeometry();
     g.setAttribute('position', new TH.BufferAttribute(pos, 3)); g.setAttribute('normal', new TH.BufferAttribute(nor, 3));
-    g.setAttribute('uv', new TH.BufferAttribute(uv, 2)); g.setAttribute('color', new TH.BufferAttribute(col, 4, true));
+    g.setAttribute('uv', new TH.BufferAttribute(uv, 2)); g.setAttribute('color', new TH.BufferAttribute(col, 3));
     g.setIndex(new TH.BufferAttribute(idx, 1)); g.computeBoundingSphere();
-    // v24c: per-vertex strand direction for the sheen (cards are rows of 2 vertices from root to tip)
-    const ROWS = 6, tan = new Float32Array(nv * 3);
-    for (let c = 0; c < nv / (ROWS * 2); c++) for (let r = 0; r < ROWS; r++) for (let sd = 0; sd < 2; sd++) {
-      const i = c * ROWS * 2 + r * 2 + sd, a0 = c * ROWS * 2 + Math.max(0, r - 1) * 2 + sd, a1 = c * ROWS * 2 + Math.min(ROWS - 1, r + 1) * 2 + sd;
-      let dx = pos[3 * a1] - pos[3 * a0], dy = pos[3 * a1 + 1] - pos[3 * a0 + 1], dz = pos[3 * a1 + 2] - pos[3 * a0 + 2]; const l = Math.hypot(dx, dy, dz) || 1;
-      tan[3 * i] = dx / l; tan[3 * i + 1] = dy / l; tan[3 * i + 2] = dz / l;
-    }
-    g.setAttribute('hairT', new TH.BufferAttribute(tan, 3));
-    const atlas = new TH.TextureLoader().load(dir + 'strand_atlas.png'); atlas.colorSpace = TH.NoColorSpace; atlas.anisotropy = 8;
-    const m = new TH.MeshStandardMaterial({ map: atlas, vertexColors: true, alphaTest: 0.42, side: TH.DoubleSide, roughness: 0.62, metalness: 0 });
-    m.alphaToCoverage = true; m.name = 'M_avatar_hair_cards'; m.roughness = 0.95; m.envMapIntensity = 0.15;
-    const HC = window.__hairCommon || {};
+    const m = new TH.MeshPhysicalMaterial({ map: atlas, vertexColors: true, alphaTest: 0.5, side: TH.DoubleSide, roughness: num('hr', 0.8), metalness: 0,
+      specularIntensity: num('hsi', 0.35), specularColor: new TH.Color(0.75, 0.55, 0.4), envMapIntensity: num('hei', 0.8) });
+    if (params.get('hmask') === '1') { m.dispose(); }
+    m.name = 'M_avatar_hair_cards';
+    const bias = num('hlod', 0);
+    // the cards carry the scalp's own normals on both faces (no flip on the back face), so the hair shades as one
+    // soft mass instead of flickering card by card
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uBase: { value: HC.BASE || new TH.Color(0x5e4230).convertSRGBToLinear() }, uHL: { value: HC.HL || new TH.Vector3(0.3, 1, 0.45).normalize() }, uSpec: { value: HC.HSPEC ?? 1 } });
-      sh.vertexShader = 'attribute vec3 hairT; varying vec3 vHairT; varying float vHairV;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHairT = normalize((modelViewMatrix * vec4(hairT, 0.0)).xyz); vHairV = uv.y;');
-      sh.fragmentShader = 'uniform vec3 uBase; uniform vec3 uHL; uniform float uSpec; varying vec3 vHairT; varying float vHairV;\n' + sh.fragmentShader
-        .replace('#include <color_fragment>', `#include <color_fragment>
-          diffuseColor.rgb *= mix(0.30, 0.40, smoothstep(0.0, 0.8, vHairV));
-          diffuseColor.a *= smoothstep(0.0, 0.18, vHairV);   // fade in from the root, no hard sliver   // roots in shadow, tips catch light
-          float cardTone = texture2D(map, vMapUv).r;`)
-        .replace('#include <opaque_fragment>', `{ vec3 T = normalize(vHairT); vec3 N = normal; vec3 V = normalize(vViewPosition);
-            vec3 L = normalize((viewMatrix * vec4(uHL, 0.0)).xyz); vec3 H = normalize(L + V);
-            vec3 T1 = normalize(T + N * 0.10), T2 = normalize(T - N * 0.15);
-            float d1 = dot(T1, H), d2 = dot(T2, H);
-            float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), 90.0), s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), 24.0);
-            float lit = smoothstep(-0.2, 0.6, dot(N, L));
-            outgoingLight += (vec3(0.85, 0.80, 0.74) * s1 * 0.03 + uBase * 2.4 * s2 * 0.06) * lit * uSpec * smoothstep(0.2, 0.9, vHairV) * cardTone; }
-          #include <opaque_fragment>`);
+      sh.fragmentShader = sh.fragmentShader.replace('normal *= faceDirection;', '').replace('nonPerturbedNormal *= faceDirection;', '');
+      // hair passes a lot of light through and between its fibres: a small ambient floor from its own colour keeps the
+      // shadowed underside (nape, behind the ears) brown instead of crushing to black
+      // the floor rises where the hair faces away from the light (underside, lower back) and at the silhouette (cards seen
+      // edge-on), so neither turns into a near-black band or rim
+      sh.uniforms.uHairAmb = { value: new TH.Vector3(num('hamb', 0.08), num('hambd', 0.16), num('hambg', 0.14)) };
+      sh.uniforms.uHairTip = { value: new TH.Vector3(TIPL[0], TIPL[1], TIPL[2]) };
+      sh.fragmentShader = 'uniform vec3 uHairAmb; uniform vec3 uHairTip;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ { float ndv = abs( dot( normal, normalize( vViewPosition ) ) ); float wny = ( vec4( normal, 0.0 ) * viewMatrix ).y;
+   // cards seen edge-on at the outline show their dark roots: take them toward the tip tone there (no black rim)
+   diffuseColor.rgb = mix( diffuseColor.rgb, max( diffuseColor.rgb, uHairTip ), ${num('hgz', 1.0).toFixed(2)} * ( 1.0 - smoothstep( 0.08, 0.55, ndv ) ) );
+   totalEmissiveRadiance += diffuseColor.rgb * ( uHairAmb.x + uHairAmb.y * ( 1.0 - smoothstep( -0.6, 0.2, wny ) ) + uHairAmb.z * ( 1.0 - smoothstep( 0.15, 0.45, ndv ) ) ); }`);
+      if (bias) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', TH.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${bias.toFixed(2)} )`));
     };
-    m.customProgramCacheKey = () => 'hairCards3';
-    const mesh = new TH.Mesh(g, m); mesh.name = 'avatar_hair_cards'; mesh.castShadow = false; mesh.receiveShadow = true; mesh.renderOrder = 2;
+    m.customProgramCacheKey = () => 'hairCards7' + bias;
+    const mesh = new TH.Mesh(g, params.get('hmask') === '1' ? new TH.MeshBasicMaterial({ color: 0xff00ff, map: atlas, alphaTest: 0.5, side: TH.DoubleSide, toneMapped: false }) : m); mesh.name = 'avatar_hair_cards'; mesh.castShadow = false; mesh.receiveShadow = num('hrs', 1) === 1; mesh.renderOrder = 2;
     mesh.position.copy(head.position); mesh.quaternion.copy(head.quaternion); mesh.scale.copy(head.scale);
     head.parent.add(mesh);
-    log('hair cards', nv, ni / 3);
+    // with the cards in place the scalp only shows in the gaps: its painted strand detail (dark swirls) is toned down
+    // and it takes a lighter tone, so the gaps between strands read as more hair rather than dark pores
+    if (SCALP.U) { SCALP.U.uHairDet.value = num('hsdet2', 0.05); SCALP.U.uHairRoot.value.multiplyScalar(num('hsgap', 2.2)); }
+    log('hair cards', n, idx.length / 3);
   }).catch(e => log('FAIL', 'hair cards', e && e.message));
 });
