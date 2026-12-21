@@ -27,3 +27,4 @@ Notes
 
 - 2026-12-20 v24d: hair rebuilt as a ~10k hair-card groom (tools/groom), matte scalp under it that never shows the glossy painted cap; face skin, nose, eyes and lips pass; headphones hung on the desk lamp arm; lower part of the chair hoodie relaxed into soft folds with matching knit.
 - 2026-12-20 v24e: hair top light and flow, lighter matte fallback cap, cleaner nape; face nose tip and side seam; chair hoodie gap filled.
+- 2026-12-21 v24f: nape groove removed and edge feathered, hair top lighter and less red, temple specks gone; nose-cheek junction shade, eye socket depth, cooler sideburns; hoodie gap patch matched.

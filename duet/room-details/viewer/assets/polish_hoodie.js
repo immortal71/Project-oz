@@ -101,37 +101,73 @@ if (params.get('hd2') !== '0') {
       // Round 7: between the right sleeve and the body panel the dark chair backrest showed through a gap as a hard
       // dark wedge (default view). The hoodie's own inner back layer would lie on the backrest there, so a small piece
       // of the same fleece is laid on the backrest under the gap: the backrest's own triangles near the gap, lifted 8 mm
-      // off it, in a shaded grey fleece, parented to the hoodie. It only shows through the gap. ?hdp=0 turns it off.
-      if (num('hdp', 1)) fix('hoodie gap fill', () => {
-        let chair = null; R.scene.traverse(o => { if (!chair && o.isMesh && o.name === 'obj_task_chair_1') chair = o; });
+      // off it, parented to the hoodie. It only shows through the gap. ?hdp=0 turns it off.
+      // Round 8: it read as a flat, faceted grey polygon with a hard pale edge. Now the triangles are subdivided and
+      // get smooth normals and a neutral grey a little below the shaded fabric beside it; toward its border the colour falls off into deep shadow (vertex colour, opaque: the backrest behind
+      // is patterned, so a see-through fade would show it), so it reads as an inner fold going into shadow, not an edge.
+      const buildPatch = (o = {}) => {
+        const P = (k, d) => (o[k] !== undefined ? o[k] : num(k, d));
+        const old = window.__hoodPolish.patch; if (old) { old.parent && old.parent.remove(old); old.geometry.dispose(); old.material.dispose(); window.__hoodPolish.patch = null; }
+        if (!P('hdp', 1)) return 0;
+        let chair = null; R.scene.traverse(q => { if (!chair && q.isMesh && q.name === 'obj_task_chair_1') chair = q; });
         if (!chair) throw new Error('chair backrest missing');
         R.scene.updateMatrixWorld(true);
-        const C = new TH.Vector3(num('hdpx', -0.795), num('hdpy', 0.635), num('hdpz', -0.531)), rad = num('hdpr', 0.075);
+        const C = new TH.Vector3(P('hdpx', -0.795), P('hdpy', 0.635), P('hdpz', -0.531)), rad = P('hdpr', 0.075);
+        const flip = P('hdpflip', 1), fIn = P('hdpfi', 0.45), lvl = P('hdpsub', 3), core = P('hdpcore', 0.72), edgeT = P('hdpedge', 0.9), dark = P('hdpdark', 0.45);
         const cam = new TH.Vector3(0.75, 1.62, 0.75);   // the default view looks at the backrest's rear face
         const cg = chair.geometry, cp = cg.attributes.position, ci = cg.index, cw = chair.matrixWorld;
         const nt = ci ? ci.count / 3 : cp.count / 3, A = new TH.Vector3(), B = new TH.Vector3(), Cc = new TH.Vector3(), n = new TH.Vector3(), c = new TH.Vector3();
-        const toL = new TH.Matrix4().copy(h.matrixWorld).invert(), pos = [], col = [];
-        const base = new TH.Color(num('hdpc', 0x5f6064));
+        const tris = [];
         for (let t = 0; t < nt; t++) {
           const ia = ci ? ci.getX(3 * t) : 3 * t, ib = ci ? ci.getX(3 * t + 1) : 3 * t + 1, ic = ci ? ci.getX(3 * t + 2) : 3 * t + 2;
           A.fromBufferAttribute(cp, ia).applyMatrix4(cw); B.fromBufferAttribute(cp, ib).applyMatrix4(cw); Cc.fromBufferAttribute(cp, ic).applyMatrix4(cw);
           c.copy(A).add(B).add(Cc).multiplyScalar(1 / 3); if (c.distanceTo(C) > rad) continue;
           n.subVectors(B, A).cross(new TH.Vector3().subVectors(Cc, A)).normalize();
-          const toCam = new TH.Vector3().subVectors(cam, c).normalize(); if (n.dot(toCam) < 0) n.negate();
+          const toCam = new TH.Vector3().subVectors(cam, c).normalize(); if (n.dot(toCam) < 0) { if (!flip) continue; n.negate(); }
           if (n.dot(toCam) < 0.15) continue;
-          for (const P of [A, B, Cc]) {
-            const q = P.clone().addScaledVector(n, 0.008), k = 1.0 - 0.2 * Math.max(0, 1 - P.distanceTo(C) / rad);   // a little deeper in the middle of the fold
-            q.applyMatrix4(toL); pos.push(q.x, q.y, q.z); col.push(base.r * k, base.g * k, base.b * k);
-          }
+          tris.push([A.clone(), B.clone(), Cc.clone(), n.clone()]);
         }
-        if (!pos.length) throw new Error('no backrest triangles near the gap');
-        const g = new TH.BufferGeometry(); g.setAttribute('position', new TH.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new TH.Float32BufferAttribute(col, 3));
-        g.computeVertexNormals();
-        const pm = new TH.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: TH.DoubleSide });
-        const patch = new TH.Mesh(g, pm); patch.name = 'hoodie_gap_fill'; patch.castShadow = false; patch.receiveShadow = true;
+        if (!tris.length) throw new Error('no backrest triangles near the gap');
+        // average plane of the patch: smooth normals and a planar knit UV
+        const nAvg = new TH.Vector3(); for (const T of tris) nAvg.add(T[3]); nAvg.normalize();
+        const ax1 = new TH.Vector3(0, 1, 0).addScaledVector(nAvg, -nAvg.y).normalize(), ax2 = new TH.Vector3().crossVectors(nAvg, ax1);
+        const pos = [], col = [], nor = [], uv = [], base = new TH.Color(P('hdpc', 0x58585a)), uvS = P('hdpuv', 0.035);
+        const emit = (Q, N) => {
+          const d = Q.distanceTo(C) / rad;
+          const fade = THREE_smooth(fIn, 1.0, d);                             // 0 inside, 1 at the border
+          const k = (core + (edgeT - core) * THREE_smooth(0.0, 0.85, d)) * (1.0 - (1.0 - dark) * fade);   // fold tone, falling into shadow at the border
+          const q = Q.clone().addScaledVector(N, 0.008).applyMatrix4(toL);
+          const nl = N.clone().transformDirection(toL);
+          pos.push(q.x, q.y, q.z); nor.push(nl.x, nl.y, nl.z); col.push(base.r * k, base.g * k, base.b * k);
+          uv.push(Q.dot(ax1) / uvS, Q.dot(ax2) / uvS);
+        };
+        const sub = (a, b, cc, N, l) => {
+          // wind every triangle toward the camera so the double-sided material never flips its normal (half the
+          // backrest's triangles are wound the other way; flipped, they shaded black as speckle)
+          if (l <= 0) { const wn = new TH.Vector3().subVectors(b, a).cross(new TH.Vector3().subVectors(cc, a)); for (const Q of (wn.dot(N) < 0 ? [a, cc, b] : [a, b, cc])) emit(Q, N); return; }
+          const ab = a.clone().add(b).multiplyScalar(0.5), bc = b.clone().add(cc).multiplyScalar(0.5), ca = cc.clone().add(a).multiplyScalar(0.5);
+          sub(a, ab, ca, N, l - 1); sub(ab, b, bc, N, l - 1); sub(ca, bc, cc, N, l - 1); sub(ab, bc, ca, N, l - 1);
+        };
+        const toL = new TH.Matrix4().copy(h.matrixWorld).invert();
+        const nSm = P('hdpsm', 0.85);   // how far each facet normal leans to the patch's average normal (no facets)
+        for (const T of tris) { const N = T[3].clone().lerp(nAvg, nSm).normalize(); sub(T[0], T[1], T[2], N, lvl); }
+        const g = new TH.BufferGeometry();
+        g.setAttribute('position', new TH.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new TH.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new TH.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new TH.Float32BufferAttribute(uv, 2));
+        const ns = P('hdpn', 0);   // the knit detail texture is not a full tangent-space normal map (its blue channel is not 'up'); used as one it shades black blotches, so it is off
+        const pm = new TH.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: TH.DoubleSide, envMapIntensity: P('hdpenv', 0.6) });
+        if (ns > 0) {
+          const kn = new TH.TextureLoader().load(new URL('./polish_hoodie/hoodie_detail.png', import.meta.url).href);
+          kn.wrapS = kn.wrapT = TH.RepeatWrapping; kn.colorSpace = TH.NoColorSpace; kn.anisotropy = 8;
+          pm.normalMap = kn; pm.normalScale.set(ns, ns);
+        }
+        const patch = new TH.Mesh(g, pm); patch.name = 'hoodie_gap_fill'; patch.castShadow = false; patch.receiveShadow = !!P('hdprs', 1);
         h.add(patch); window.__hoodPolish.patch = patch;
-        log('hoodie gap fill tris', pos.length / 9);
-      });
+        return tris.length;
+      };
+      const THREE_smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+      window.__hoodPolish.buildPatch = buildPatch;
+      fix('hoodie gap fill', () => { const nT = buildPatch(); if (nT) log('hoodie gap fill tris', nT); });
     } catch (e) { log('FAIL', 'hoodie drape', e && e.message); }
   }
 }

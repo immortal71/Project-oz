@@ -68,6 +68,11 @@ fix('face skin', () => {
     uFacet: { value: num('ffacet', 0) },       // grazing test also on the true facet normal (silhouette edges)
     uEyeSpec: { value: num('feyesp', 0.75) },     // eyeball specular
     uBackCull: { value: num('fcull', 1) },     // drop grazing back faces of the skin (they z-fight on silhouette edges as a dotted light line)
+    uCullT: { value: num('fcullt', 0.45) },    // grazing limit for that test
+    uSocket: { value: num('fsock', 1) },       // eye socket depth: inner upper socket under the brow, contact shade under the lower lid
+    uNlf: { value: num('fnlf', 1) },
+    uJunc: { value: num('fjunc', 1) },
+    uSideB: { value: num('fsideb', 1) },        // sideburns take the beard zone's cooler tone         // shade in the nose-cheek junction (the nose hides it from the light; without it a lit strip reads as a line)           // soft nasolabial fold from the nose wing toward the mouth corner
   };
   const tone = ld.load(dir + 'skin_tone.png', () => { U.uToneOn.value = 1; log('ok', 'face skin tone loaded'); }, undefined, () => log('FAIL', 'face skin tone texture'));
   tone.flipY = false; tone.colorSpace = THREE.NoColorSpace; U.uSkinTone.value = tone;
@@ -80,16 +85,17 @@ uniform sampler2D uSkinTone; uniform float uToneOn; uniform sampler2D uPores; un
 uniform float uSkinWrap; uniform float uSkinAmt; uniform float uEyeLift; uniform float uPoreAmt;
 uniform float uNose; uniform float uNoseV; uniform float uNoseLit; uniform float uZones; uniform float uMottle; uniform float uLobe2; uniform float uMatte;
 uniform float uNoseIbl; uniform float uNoseSpec; uniform float uNoseSat; uniform float uFlush; uniform float uRim; uniform float uSclG; uniform float uWetL; uniform float uWetV; uniform float uSclR;
-uniform float uNoseFace; uniform float uNoseFaceLo; uniform float uNoseFaceHi; uniform float uGrazeI; uniform float uGrazeD; uniform float uFacet; uniform float uEyeSpec; uniform float uBackCull;
+uniform float uNoseFace; uniform float uNoseFaceLo; uniform float uNoseFaceHi; uniform float uGrazeI; uniform float uGrazeD; uniform float uFacet; uniform float uEyeSpec; uniform float uBackCull; uniform float uCullT; uniform float uSocket; uniform float uNlf; uniform float uJunc; uniform float uSideB;
 uniform float uSpecOcc; uniform float uEyeWet; uniform float uScl; uniform float uLidSh; uniform float uLip; uniform float uEar; uniform float uDbg; uniform float uLidDir;
 float skinSSS = 0.0; float eyeFlat = 0.0; float noseW = 0.0; float skLobe = 0.0; float skTZ = 0.0; float skOcc = 1.0;
-float eyeW = 0.0; float skWet = 0.0; float skScl = 0.0; float skNVg = 1.0; float skSkin = 0.0; float skToneA = 0.4; float skLipW = 0.0; float skLowLip = 0.0;
+float eyeW = 0.0; float skWet = 0.0; float skScl = 0.0; float skNVg = 1.0; float skSkin = 0.0; float skToneA = 0.4; float skLipW = 0.0; float skLowLip = 0.0; float nOccX = 0.0; float fcDbS = 0.0; float skJn = 0.0;
 float fcEll( vec2 uv, vec2 c, vec2 r, float s ) { return 1.0 - smoothstep( s, 1.0, length( ( uv - c ) / r ) ); }
 float fcHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float fcNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( fcHash( i ), fcHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fcHash( i + vec2( 0.0, 1.0 ) ), fcHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
 float fcLum( vec3 c ) { return dot( c, vec3( 0.3, 0.59, 0.11 ) ); }
 float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2.2 * dot( d, d ) ); }
+float fcSeg( vec2 p, vec2 a, vec2 b, out float t ) { vec2 ab = b - a; t = clamp( dot( p - a, ab ) / dot( ab, ab ), 0.0, 1.0 ); return length( p - a - ab * t ); }
 `;
   const MAP = /* glsl */`
 {
@@ -99,7 +105,7 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
   skSkin = skinSSS * smoothstep( 0.05, 0.12, lum0 );                 // skin, not the painted hair
   // the head is double sided: on a silhouette (cheek over the nose in profile) the back faces that share the
   // contour edge win the depth test on some pixels and, lit with a flipped normal, draw a dotted light seam
-  if ( uBackCull > 0.5 && ! gl_FrontFacing && skSkin > 0.5 && abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) < 0.45 ) discard;
+  if ( uBackCull > 0.5 && ! gl_FrontFacing && skSkin > 0.5 && abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) < uCullT ) discard;
   vec4 skTone = mix( vec4( 0.5, 0.5, 0.5, 0.4 ), texture2D( uSkinTone, uv ), uToneOn );
   skToneA = skTone.a;
   diffuseColor.rgb *= pow( mix( vec3( 1.0 ), skTone.rgb * 0.5 + 0.75, uSkinAmt * uToneOn ), vec3( 2.2 ) );
@@ -116,6 +122,9 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
   float zC = mix( zCo, zCn, clamp( uFlush, 0.0, 1.0 ) ) + 0.6 * fcEll( uv, vec2( 0.5, 0.305 ), vec2( 0.022, 0.035 ), 0.0 );
   float zB = smoothstep( 0.352, 0.386, uv.y ) * ( 1.0 - smoothstep( 0.47, 0.50, uv.y ) ) * ( 1.0 - smoothstep( 0.17, 0.23, abs( uv.x - 0.5 ) ) )
            + smoothstep( 0.36, 0.40, uv.y ) * ( 1.0 - smoothstep( 0.47, 0.5, uv.y ) ) * smoothstep( 0.12, 0.17, abs( uv.x - 0.5 ) ) * ( 1.0 - smoothstep( 0.22, 0.26, abs( uv.x - 0.5 ) ) );
+  // sideburns in front of the ears: the painted stubble there is red-brown and reads as a smudge at 3/4; it takes the
+  // beard zone's cooler, less saturated tone so it reads as short dark hair
+  zB += 0.7 * smoothstep( 0.305, 0.33, uv.y ) * ( 1.0 - smoothstep( 0.37, 0.39, uv.y ) ) * smoothstep( 0.172, 0.19, abs( uv.x - 0.5 ) ) * ( 1.0 - smoothstep( 0.22, 0.234, abs( uv.x - 0.5 ) ) ) * uSideB;
   zB = clamp( zB, 0.0, 1.0 ) * ( 1.0 - skLipW );
   float zk = skSkin * uZones;
   diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 1.03, 1.0, 0.88 ), zF * zk );
@@ -131,6 +140,19 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.22 + vec3( 0.006, 0.003, 0.0 ), ueW );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ueL * 1.24, ueL * 0.98, ueL * 0.84 ) * 1.1, ueW * 0.35 );
   eyeFlat = ueW;
+  // eye socket depth: real eyes sit in a socket. A soft shade in the inner upper socket (between brow and lid, deepest
+  // beside the nose bridge) and a thin contact shade just under the lower lash line, stronger toward the inner corner.
+  // Warm (red-brown), never grey or purple, so it reads as form and not as tired eyes.
+  {
+    float ax = abs( uv.x - 0.5 );
+    float soU = fcGau( vec2( ax, uv.y ), vec2( 0.052, 0.274 ), vec2( 0.024, 0.011 ) );
+    float lc = 1.0 - smoothstep( 0.0, 0.0055, abs( uv.y - 0.2985 ) );
+    float lx = 1.0 - smoothstep( 0.018, 0.036, abs( ax - 0.072 ) );
+    float soL = lc * lx * mix( 0.55, 1.0, 1.0 - smoothstep( 0.05, 0.095, ax ) );
+    float so = clamp( 0.13 * soU + 0.09 * soL, 0.0, 0.2 ) * skSkin * uSocket;
+    diffuseColor.rgb *= 1.0 - so * vec3( 0.85, 1.0, 1.08 );
+    fcDbS = soU + soL;
+  }
   // eyeballs: calm off-white whites (darker at distance so they never flash), limbal ring, upper-lid contact shadow
   vec2 ec = vec2( 0.264, 0.932 );
   float scR = length( ( uv - ec ) / vec2( 0.049, 0.048 ) );
@@ -168,6 +190,19 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
              + ( fcEll( uv, vec2( 0.467, 0.352 ), vec2( 0.007, 0.015 ), 0.0 ) + fcEll( uv, vec2( 0.533, 0.352 ), vec2( 0.007, 0.015 ), 0.0 ) ) * 0.26
              + fcEll( uv, vec2( 0.5, 0.356 ), vec2( 0.03, 0.005 ), 0.0 ) * 0.18;
   diffuseColor.rgb *= 1.0 - clamp( nOcc, 0.0, 0.45 ) * uNose * skinSSS;
+  // nose-cheek junction: the strip where the nose's side wall turns into the cheek lies in the nose's shadow; lit
+  // flat it showed in front view as a straight light line beside the nose. Soft cavity shade (applied to the light below).
+  {
+    float ax = abs( uv.x - 0.5 );
+    skJn = ( 1.0 - smoothstep( 0.0, 0.009, abs( ax - 0.026 ) ) ) * smoothstep( 0.266, 0.286, uv.y ) * ( 1.0 - smoothstep( 0.318, 0.336, uv.y ) ) * skSkin * uJunc;
+  }
+  // nasolabial fold: a soft, narrow shade from the nose wing down and out toward the mouth corner, fading downward
+  {
+    float t; float d = fcSeg( vec2( abs( uv.x - 0.5 ), uv.y ), vec2( 0.040, 0.353 ), vec2( 0.071, 0.402 ), t );
+    float nl = ( 1.0 - smoothstep( 0.0, 0.012, d ) ) * mix( 1.0, 0.2, t ) * skSkin * uNlf * ( 1.0 - skLipW );
+    diffuseColor.rgb *= 1.0 - 0.085 * nl * vec3( 0.9, 1.0, 1.05 );
+    nOccX = nl;
+  }
   // ears: keep the warmth, lose the orange
   float earW = ( fcEll( uv, vec2( 0.243, 0.355 ), vec2( 0.045, 0.068 ), 0.4 ) + fcEll( uv, vec2( 0.757, 0.355 ), vec2( 0.045, 0.068 ), 0.4 ) ) * uEar;
   float erL = fcLum( diffuseColor.rgb );
@@ -192,12 +227,15 @@ float fcGau( vec2 uv, vec2 c, vec2 r ) { vec2 d = ( uv - c ) / r; return exp( -2
   float lumN = fcLum( diffuseColor.rgb );
   skOcc = mix( 1.0, smoothstep( 0.05, 0.22, lumN ), skSkin * uSpecOcc );
   skOcc *= 1.0 - 0.6 * clamp( nOcc * 2.5, 0.0, 1.0 ) * uNose * skinSSS;
+  skOcc *= 1.0 - 0.35 * nOccX;
   skLobe = skTZ * skOcc * uLobe2;
   if ( uDbg > 0.5 ) {
     vec3 dc = vec3( noseW + lpCorner + lpLine, lidUp * eyeW + zF * skSkin + skLowLip, zB * skSkin + limb * eyeW + nOcc * 2.0 );
     if ( uDbg > 3.5 ) dc = vec3( skScl, skWet, 0.0 );
     else if ( uDbg > 2.5 ) { float wv = ( ec.y - uv.y ) * uLidDir; dc = vec3( mod( floor( wv / 0.004 ), 2.0 ), step( 0.0, wv ), fract( wv / 0.02 ) ) * eyeW; }
     else if ( uDbg > 1.5 ) dc = vec3( smoothstep( 0.004, 0.02, uv.y - ec.y ), smoothstep( 0.004, 0.02, ec.y - uv.y ), clamp( zC, 0.0, 1.0 ) * skSkin );
+    if ( uDbg > 5.5 ) dc = vec3( fcDbS, nOccX, skJn );
+    else if ( uDbg > 4.5 ) dc = gl_FrontFacing ? vec3( 0.0, 0.5, 0.0 ) : vec3( 0.9, 0.0, 0.0 );
     diffuseColor.rgb = mix( diffuseColor.rgb, dc, 0.7 );
   }
 }
@@ -276,9 +314,13 @@ skNVg = saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) );
       '  float skNF = 1.0 - uNoseFace * noseW * smoothstep( uNoseFaceLo, uNoseFaceHi, fcLum( skTot ) );\n' +
       '  reflectedLight.directDiffuse *= skNF; reflectedLight.indirectDiffuse *= skNF; reflectedLight.directSpecular *= skNF; reflectedLight.indirectSpecular *= skNF;\n' +
       '  reflectedLight.indirectDiffuse *= 1.0 - uNoseIbl * noseW;\n' +
-      '  reflectedLight.directSpecular += vec3( 1.0, 0.97, 0.95 ) * 0.05 * skWet; }');
+      '  reflectedLight.directDiffuse *= 1.0 - 0.24 * skJn; reflectedLight.indirectDiffuse *= 1.0 - 0.28 * skJn; reflectedLight.directSpecular *= 1.0 - 0.4 * skJn; reflectedLight.indirectSpecular *= 1.0 - 0.4 * skJn;\n' +
+      '  reflectedLight.directSpecular += vec3( 1.0, 0.97, 0.95 ) * 0.05 * skWet;\n' +
+      '  if ( uDbg > 7.5 ) { reflectedLight.directDiffuse = vec3( ( vMapUv.x - 0.4 ) * 5.0, ( vMapUv.y - 0.25 ) * 5.0, 0.0 ); reflectedLight.indirectDiffuse = vec3( 0.0 ); reflectedLight.directSpecular = vec3( 0.0 ); reflectedLight.indirectSpecular = vec3( 0.0 ); }\n' +
+      '  else if ( uDbg > 6.5 ) { reflectedLight.directDiffuse = vec3( skNVg, saturate( dot( geometryNormal, geometryViewDir ) ), gl_FrontFacing ? 0.0 : 1.0 ) * 0.5; reflectedLight.indirectDiffuse = vec3( 0.0 ); reflectedLight.directSpecular = vec3( 0.0 ); reflectedLight.indirectSpecular = vec3( 0.0 ); } }');
+    if (fs.indexOf('#include <dithering_fragment>') >= 0) fs = fs.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  if ( uDbg > 7.5 ) gl_FragColor = vec4( ( vMapUv.x - 0.4 ) * 5.0, ( vMapUv.y - 0.25 ) * 5.0, gl_FrontFacing ? 0.0 : 1.0, 1.0 );');
     sh.fragmentShader = fs;
   };
-  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|faceSkin7'; };
+  m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|faceSkin8'; };
   m.needsUpdate = true;
 });
