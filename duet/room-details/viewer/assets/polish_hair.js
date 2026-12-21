@@ -67,6 +67,9 @@ fix('hair scalp', () => {
         // below the front hairline and at the nape: lift the painted dark hairline shading and stray painted locks to the
         // skin's value (one hairline only, no dark tail under the nape); done first so the hair edge blends into lifted skin
         diffuseColor.rgb *= 1.0 + 1.5 * hmk.b * uSkinL;
+        // r9: inside the side/temple fade the lifted painted hair is taken toward a neutral warm grey-brown (skin seen
+        // through fine hair), so the fade does not turn into an orange band
+        { float hSf = hmk.b * smoothstep( 0.02, 0.15, hmk.r ) * ${num('hsfd', 0.5).toFixed(2)}; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) * vec3( 1.25, 1.0, 0.85 ), clamp( hSf * 2.0, 0.0, 0.6 ) ); }
         float hTopW = hmk.a * ( 1.0 - step( 0.3, vMapUv.y ) ), hNape = hmk.a * step( 0.3, vMapUv.y ); hairNp = hNape;
         // the painted hair's strand detail, compressed (no baked highlight survives), under a matte root colour
         // high-pass of the painting: the strand detail stays, the baked highlight (low frequency) goes
@@ -111,7 +114,7 @@ fix('hair scalp', () => {
     for (const k of ['hairScalpColour', 'hairScalpRough', 'hairScalpNormal', 'hairScalpSpec']) if (fs.indexOf(k) < 0) log('FAIL', 'hair scalp missing ' + k);
     sh.fragmentShader = fs;
   };
-  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp9'; };
+  hm.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|scalp9' + num('hsfd', 0.5); };
   hm.needsUpdate = true;
 });
 
@@ -201,7 +204,7 @@ fix('hair cards', () => {
         let sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
         const v = r / (RW - 1), ang = tw * (0.35 + 0.65 * v), ca = Math.cos(ang), sa = Math.sin(ang);
         // twist the card about its length: side' = side*cos + normal*sin (the normal stays the scalp's, for soft shading)
-        const wx = sx * ca + nx * sa, wy = sy * ca + ny * sa, wz = sz * ca + nz * sa, hw = wd * 0.5 * (1 - num('htap', 0.6) * v);
+        const wx = sx * ca + nx * sa, wy = sy * ca + ny * sa, wz = sz * ca + nz * sa, hw = wd * 0.5 * (1 - num('htap', 0.75) * v);
         for (let sd = 0; sd < 2; sd++) {
           const i = (c * RW + r) * 2 + sd, sg = sd ? 1 : -1;
           pos[i * 3] = P[r * 3] + wx * hw * sg; pos[i * 3 + 1] = P[r * 3 + 1] + wy * hw * sg; pos[i * 3 + 2] = P[r * 3 + 2] + wz * hw * sg;
@@ -230,11 +233,17 @@ fix('hair cards', () => {
       // the floor rises where the hair faces away from the light (underside, lower back) and at the silhouette (cards seen
       // edge-on), so neither turns into a near-black band or rim
       sh.uniforms.uHairAmb = { value: new TH.Vector3(num('hamb', 0.08), num('hambd', 0.16), num('hambg', 0.14)) };
+      sh.uniforms.uHairSheen = { value: new TH.Vector3(num('hsh', 0.2), num('hshp', 6), num('hsht', 0.5)) };
       sh.uniforms.uHairTip = { value: new TH.Vector3(TIPL[0], TIPL[1], TIPL[2]) };
-      sh.fragmentShader = 'uniform vec3 uHairAmb; uniform vec3 uHairTip;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      sh.fragmentShader = 'uniform vec3 uHairAmb; uniform vec3 uHairTip; uniform vec3 uHairSheen;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  { float ndv = dot( normal, normalize( vViewPosition ) ); ndv = ndv < 0.0 ? ${num('hbk', 1) ? '0.0' : '-ndv'} : ndv; /* r8: cards whose scalp normal faces away (far-side cards peeking past the outline) count as edge-on: no dark fragments */ float wny = ( vec4( normal, 0.0 ) * viewMatrix ).y;
    // cards seen edge-on at the outline show their dark roots: take them toward the tip tone there (no black rim)
-   diffuseColor.rgb = mix( diffuseColor.rgb, max( diffuseColor.rgb, uHairTip ), ${num('hgz', 1.0).toFixed(2)} * ( 1.0 - smoothstep( 0.08, 0.55, ndv ) ) );
+   diffuseColor.rgb = mix( diffuseColor.rgb, max( diffuseColor.rgb, uHairTip * ${num('hgzl', 1.5).toFixed(2)} ), ${num('hgz', 1.0).toFixed(2)} * ( 1.0 - smoothstep( 0.08, 0.55, ndv ) ) );
+   // r9: a soft, broad, low sheen band on the upper head (normal halfway between the view and world up), warm because it
+   // takes the hair's own albedo, stronger toward the strand tips; no specular, no grey or white
+   { vec3 hUpV = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); vec3 hH = normalize( normalize( vViewPosition ) + hUpV );
+     float hSb = pow( max( dot( normal, hH ), 0.0 ), uHairSheen.y ) * smoothstep( 0.0, 0.5, dot( normal, hUpV ) );
+     totalEmissiveRadiance += diffuseColor.rgb * uHairSheen.x * hSb * ( 1.0 - uHairSheen.z + uHairSheen.z * vMapUv.y ); }
    totalEmissiveRadiance += diffuseColor.rgb * ( uHairAmb.x + uHairAmb.y * ( 1.0 - smoothstep( -0.6, 0.2, wny ) ) + uHairAmb.z * ( 1.0 - smoothstep( 0.15, 0.45, ndv ) ) ); }`);
       // r8: cards seen exactly edge-on are dropped (by their true face normal): at the outline they made dark stair-step
       // slivers against the background
@@ -242,8 +251,8 @@ fix('hair cards', () => {
  { vec3 hfN = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); if ( abs( dot( hfN, normalize( vViewPosition ) ) ) < ${num('hgd', 0.2).toFixed(3)} ) discard; }`);
       if (bias) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', TH.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${bias.toFixed(2)} )`));
     };
-    m.customProgramCacheKey = () => 'hairCards8' + bias + num('hbk', 1) + '|' + num('hgd', 0.2);
-    const mesh = new TH.Mesh(g, params.get('hmask') === '1' ? new TH.MeshBasicMaterial({ color: 0xff00ff, map: atlas, alphaTest: 0.5, side: TH.DoubleSide, toneMapped: false }) : m); mesh.name = 'avatar_hair_cards'; mesh.castShadow = false; mesh.receiveShadow = num('hrs', 1) === 1; mesh.renderOrder = 2;
+    m.customProgramCacheKey = () => 'hairCards9' + bias + num('hbk', 1) + '|' + num('hgd', 0.2) + '|' + num('hgzl', 1.5) + '|' + num('hgz', 1);
+    const mesh = new TH.Mesh(g, params.get('hmask') === '1' ? new TH.MeshBasicMaterial({ color: 0xff00ff, map: atlas, alphaTest: 0.5, side: TH.DoubleSide, toneMapped: false }) : m); mesh.name = 'avatar_hair_cards'; mesh.castShadow = false; mesh.receiveShadow = num('hrs', 0) === 1; mesh.renderOrder = 2;
     mesh.position.copy(head.position); mesh.quaternion.copy(head.quaternion); mesh.scale.copy(head.scale);
     head.parent.add(mesh);
     // with the cards in place the scalp only shows in the gaps: its painted strand detail (dark swirls) is toned down
