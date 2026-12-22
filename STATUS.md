@@ -30,3 +30,4 @@ Notes
 - 2026-12-21 v24f: nape groove removed and edge feathered, hair top lighter and less red, temple specks gone; nose-cheek junction shade, eye socket depth, cooler sideburns; hoodie gap patch matched.
 - 2026-12-21 v24g: hair crown evened (no card self-shadow), crown whorl, soft side and temple fade, cleaner outline, low top sheen.
 - 2026-12-22 v24h: chess set lit by the room again, lacquered board and pieces, warmer light squares, contact shadows (?pc=0 turns it off).
+- 2026-12-23 v24i: face redone (younger face from Rocketbox Business_Male_01 moved onto the same head via UVs, retouched skin, 2048 normal, roughness map, new physically based face shader, relaxed expression); hands rest on the keys and the mouse.
