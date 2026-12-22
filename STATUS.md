@@ -29,3 +29,4 @@ Notes
 - 2026-12-20 v24e: hair top light and flow, lighter matte fallback cap, cleaner nape; face nose tip and side seam; chair hoodie gap filled.
 - 2026-12-21 v24f: nape groove removed and edge feathered, hair top lighter and less red, temple specks gone; nose-cheek junction shade, eye socket depth, cooler sideburns; hoodie gap patch matched.
 - 2026-12-21 v24g: hair crown evened (no card self-shadow), crown whorl, soft side and temple fade, cleaner outline, low top sheen.
+- 2026-12-22 v24h: chess set lit by the room again, lacquered board and pieces, warmer light squares, contact shadows (?pc=0 turns it off).
